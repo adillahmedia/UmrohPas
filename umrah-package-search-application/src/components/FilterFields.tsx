@@ -52,16 +52,6 @@ export function FilterFields({ filters, onChange, variant }: Props) {
 
   return (
     <div className={cn(sidebar ? '' : 'grid items-start gap-4 md:grid-cols-2')}>
-      <FilterSection icon={<CalendarDays className={icon} />} label="Tanggal Keberangkatan" count={dateCount} defaultOpen={open(dateCount, true)} variant={sectionVariant}>
-        <DateRangePicker
-          start={filters.departureDateStart}
-          end={filters.departureDateEnd}
-          onChange={(s, e) => set({ departureDateStart: s, departureDateEnd: e })}
-          defaultMonth={EARLIEST_DEPARTURE}
-          compact={sidebar}
-        />
-      </FilterSection>
-
       <FilterSection icon={<Clock className={icon} />} label="Durasi Perjalanan" count={filters.travelDays.length} defaultOpen={open(filters.travelDays.length, true)} variant={sectionVariant}>
         <div className="grid grid-cols-2 gap-2">
           {travelDaysOptions.map((o) => {
@@ -84,6 +74,16 @@ export function FilterFields({ filters, onChange, variant }: Props) {
             );
           })}
         </div>
+      </FilterSection>
+
+      <FilterSection icon={<CalendarDays className={icon} />} label="Tanggal Keberangkatan" count={dateCount} defaultOpen={open(dateCount, true)} variant={sectionVariant}>
+        <DateRangePicker
+          start={filters.departureDateStart}
+          end={filters.departureDateEnd}
+          onChange={(s, e) => set({ departureDateStart: s, departureDateEnd: e })}
+          defaultMonth={EARLIEST_DEPARTURE}
+          compact={sidebar}
+        />
       </FilterSection>
 
       <FilterSection icon={<Plane className={icon} />} label="Tipe Penerbangan" count={flightCount} defaultOpen={open(flightCount, true)} variant={sectionVariant}>

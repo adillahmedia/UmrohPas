@@ -182,20 +182,20 @@ function hotelChip(
 
 export function getActiveChips(filters: Filters, lookup: { airport: (c: string) => string }): ActiveChip[] {
   const chips: ActiveChip[] = [];
-  if (filters.departureDateStart && filters.departureDateEnd) {
-    chips.push({
-      id: 'date',
-      label: 'Tanggal',
-      value: `${formatDate(filters.departureDateStart, false)} – ${formatDate(filters.departureDateEnd)}`,
-      clear: (f) => ({ ...f, departureDateStart: '', departureDateEnd: '' }),
-    });
-  }
   if (filters.travelDays.length) {
     chips.push({
       id: 'days',
       label: 'Durasi',
       value: filters.travelDays.map((d) => d.replace('-', '–')).join(', ') + ' hari',
       clear: (f) => ({ ...f, travelDays: [] }),
+    });
+  }
+  if (filters.departureDateStart && filters.departureDateEnd) {
+    chips.push({
+      id: 'date',
+      label: 'Tanggal',
+      value: `${formatDate(filters.departureDateStart, false)} – ${formatDate(filters.departureDateEnd)}`,
+      clear: (f) => ({ ...f, departureDateStart: '', departureDateEnd: '' }),
     });
   }
   const ft = describeFlightTypes(filters.flightTypes);

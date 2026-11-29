@@ -93,12 +93,12 @@ export const allPackages: Package[] = [
   make({ id: '12', brand: 11, date: '2026-06-02', days: 14, transit: DOM_N, via: ['Jakarta', 'Indonesia'], airport: 'PKU', route: 1, aircraft: 'Citilink', mk: 'Al Kiswah Towers', md: 'Dallah Taibah Hotel', price: 26500000, rating: 4.0 }),
   make({ id: '13', brand: 12, date: '2026-06-09', days: 20, transit: INT_C, via: ['Muscat', 'Oman'], airport: 'BTH', route: 0, aircraft: 'Oman Air', mk: 'Dar Al Eiman Royal', md: 'Al Eiman Taibah', price: 34200000, rating: 4.3 }),
   make({ id: '14', brand: 13, date: '2026-06-16', days: 9, transit: 'direct', airport: 'CGK', route: 0, aircraft: 'Lion Air', mk: 'Emaar Al Khalil Hotel', md: 'Nozol Royal Inn', price: 24800000, rating: 3.9, promo: true }),
-  make({ id: '15', brand: 14, date: '2026-06-23', days: 25, transit: DOM_X, via: ['Jakarta', 'Indonesia'], airport: 'PLM', route: 3, aircraft: 'Citilink', mk: 'Grand Makkah Hotel', md: 'Mawaddah Al Madinah', price: 29500000, rating: 4.1 }),
+  make({ id: '15', brand: 14, date: '2026-06-23', days: 25, transit: DOM_X, via: ['Jakarta', 'Indonesia'], airport: 'PLM', route: 4, aircraft: 'Citilink', mk: 'Grand Makkah Hotel', md: 'Mawaddah Al Madinah', price: 29500000, rating: 4.1 }),
   make({ id: '16', brand: 15, date: '2026-07-01', days: 12, transit: DOM_N, via: ['Surabaya', 'Indonesia'], airport: 'DPS', route: 0, aircraft: 'Lion Air', mk: 'Al Ghufran Safwa', md: 'Rawdat Al Aqeeq', price: 27900000, rating: 3.8 }),
-  make({ id: '17', brand: 16, date: '2026-07-08', days: 35, transit: INT_X, via: ['Doha', 'Qatar'], airport: 'CGK', route: 3, aircraft: 'Qatar Airways', mk: 'Al Shohada Hotel', md: 'Sultan Inn Madinah', price: 33000000, rating: 4.0 }),
+  make({ id: '17', brand: 16, date: '2026-07-08', days: 35, transit: INT_X, via: ['Doha', 'Qatar'], airport: 'CGK', route: 5, aircraft: 'Qatar Airways', mk: 'Al Shohada Hotel', md: 'Sultan Inn Madinah', price: 33000000, rating: 4.0 }),
   make({ id: '18', brand: 17, date: '2026-07-15', days: 9, transit: 'direct', airport: 'HLP', route: 0, aircraft: 'Saudia Airlines', mk: 'Kudai Apartment Makkah', md: 'Taiba Furnished Apartments', price: 22500000, rating: 3.7, promo: true }),
   make({ id: '19', brand: 18, date: '2026-07-22', days: 11, transit: INT_C, via: ['Dubai', 'Uni Emirat Arab'], airport: 'KNO', route: 1, aircraft: 'Emirates', mk: 'Conrad Makkah', md: 'Saja Al Madinah', price: 44800000, rating: 4.6 }),
-  make({ id: '20', brand: 19, date: '2026-08-05', days: 17, transit: DOM_X, via: ['Jakarta', 'Indonesia'], airport: 'BPN', route: 2, aircraft: 'Garuda Indonesia', mk: 'Wadi Al Safa Hotel', md: 'Quba Budget Hotel', price: 23900000, rating: 3.6 }),
+  make({ id: '20', brand: 19, date: '2026-08-05', days: 17, transit: DOM_X, via: ['Jakarta', 'Indonesia'], airport: 'BPN', route: 3, aircraft: 'Garuda Indonesia', mk: 'Wadi Al Safa Hotel', md: 'Quba Budget Hotel', price: 23900000, rating: 3.6 }),
 ];
 
 export const EARLIEST_DEPARTURE = allPackages.reduce(

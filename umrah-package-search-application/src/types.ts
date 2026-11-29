@@ -19,13 +19,24 @@ export interface FlightTypes {
   transitInternationalNoCityTour: boolean;
 }
 
+export interface SaudiRoutesFilter {
+  jedMed: boolean;
+  medJed: boolean;
+  jedJed: boolean;
+  jedJedMakkahFirst: boolean;
+  jedJedMadinahFirst: boolean;
+  otherLanding: boolean;
+  otherLandingMakkahFirst: boolean;
+  otherLandingMadinahFirst: boolean;
+}
+
 export interface Filters {
   departureDateStart: string;
   departureDateEnd: string;
   travelDays: string[];
   flightTypes: FlightTypes;
   airports: string[];
-  saudiRoutes: string[];
+  saudiRoutes: SaudiRoutesFilter;
   aircrafts: string[];
   travelBrands: string[];
   makkahHotel: HotelFilterValue;

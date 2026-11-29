@@ -9,7 +9,7 @@ import { airports } from '../data/constants';
 import { allPackages } from '../data/packages';
 import type { Filters, Package, SortKey } from '../types';
 import { cn } from '../utils/cn';
-import { createDefaultFilters, filterPackages, getActiveChips, sortPackages } from '../utils/filters';
+import { createDefaultFilters, createEmptyFilters, filterPackages, getActiveChips, sortPackages } from '../utils/filters';
 
 interface Props {
   filters: Filters;
@@ -62,6 +62,7 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
   );
 
   const reset = () => onChange(createDefaultFilters());
+  const clearAll = () => onChange(createEmptyFilters());
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -138,7 +139,7 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
               {chips.map((c) => (
                 <QuickFilter key={c.id} label={c.label} value={c.value} onRemove={() => onChange(c.clear(filters))} />
               ))}
-              <button type="button" onClick={reset} className="px-1 text-xs font-semibold text-slate-500 underline hover:text-slate-800">
+              <button type="button" onClick={clearAll} className="px-1 text-xs font-semibold text-slate-500 underline hover:text-slate-800">
                 Hapus semua
               </button>
             </div>

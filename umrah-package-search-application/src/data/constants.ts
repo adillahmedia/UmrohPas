@@ -39,8 +39,10 @@ export const airlines: Airline[] = [
 export const saudiRoutes: string[] = [
   'JED - MED (Makkah Dulu)',
   'MED - JED (Madinah Dulu)',
-  'JED - JED (Pulang via Jeddah)',
-  'MED - MED (Pulang via Madinah)',
+  'JED - JED (Makkah Dulu)',
+  'JED - JED (Madinah Dulu)',
+  'Landing selain JED/MED (Makkah Dulu)',
+  'Landing selain JED/MED (Madinah Dulu)',
 ];
 
 export const travelDaysOptions = [

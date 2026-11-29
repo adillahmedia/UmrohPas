@@ -1,16 +1,17 @@
 import { useMemo } from 'react';
 import { Building2, CalendarDays, Clock, Hotel, Plane, PlaneTakeoff, Users } from 'lucide-react';
-import { airlines, airports, madinahHotels, makkahHotels, saudiRoutes, travelDaysOptions } from '../data/constants';
+import { airlines, airports, madinahHotels, makkahHotels, travelDaysOptions } from '../data/constants';
 import { travelBrands } from '../data/travelAgencies';
 import { EARLIEST_DEPARTURE } from '../data/packages';
 import type { Filters } from '../types';
 import { cn } from '../utils/cn';
-import { describeFlightTypes, hotelFilterActive } from '../utils/filters';
+import { describeFlightTypes, describeSaudiRoutes, hotelFilterActive } from '../utils/filters';
 import { DateRangePicker } from './DateRangePicker';
 import { FilterSection } from './FilterSection';
 import { FlightTypeSelector } from './FlightTypeSelector';
 import { HotelFilter } from './HotelFilter';
 import { MultiSelect } from './MultiSelect';
+import { SaudiRouteSelector } from './SaudiRouteSelector';
 
 interface Props {
   filters: Filters;
@@ -27,7 +28,6 @@ export function FilterFields({ filters, onChange, variant }: Props) {
     () => airports.map((a) => ({ value: a.code, label: `${a.city} (${a.code})`, sublabel: a.name })),
     [],
   );
-  const routeOptions = useMemo(() => saudiRoutes.map((r) => ({ value: r, label: r })), []);
   const airlineOptions = useMemo(
     () => airlines.map((a) => ({ value: a.name, label: a.name, sublabel: `Kode IATA: ${a.iata}` })),
     [],
@@ -41,7 +41,7 @@ export function FilterFields({ filters, onChange, variant }: Props) {
 
   const dateCount = filters.departureDateStart || filters.departureDateEnd ? 1 : 0;
   const flightCount = describeFlightTypes(filters.flightTypes).length;
-  const airportCount = filters.airports.length + filters.saudiRoutes.length;
+  const airportCount = filters.airports.length + describeSaudiRoutes(filters.saudiRoutes).length;
   const makkahCount = hotelFilterActive(filters.makkahHotel) ? 1 : 0;
   const madinahCount = hotelFilterActive(filters.madinahHotel) ? 1 : 0;
 
@@ -107,12 +107,9 @@ export function FilterFields({ filters, onChange, variant }: Props) {
         </div>
         <div>
           <p className="mb-1.5 text-xs font-medium text-slate-500">Rute di Arab Saudi</p>
-          <MultiSelect
-            options={routeOptions}
-            selected={filters.saudiRoutes}
-            onChange={(r) => set({ saudiRoutes: r })}
-            placeholder="Pilih rute"
-            searchable={false}
+          <SaudiRouteSelector
+            value={filters.saudiRoutes}
+            onChange={(saudiRoutes) => set({ saudiRoutes })}
           />
         </div>
       </FilterSection>

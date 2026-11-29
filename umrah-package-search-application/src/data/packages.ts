@@ -1,6 +1,12 @@
-import type { HotelInfo, Package, TransitType } from '../types';
-import { airports, madinahHotels, makkahHotels, saudiRoutes } from './constants';
+import type { FlightCategory, HotelInfo, Package, TransitType } from '../types';
+import { airlines, airports, madinahHotels, makkahHotels, saudiRoutes } from './constants';
 import { travelBrands } from './travelAgencies';
+
+function categoryOfTransit(t: TransitType): FlightCategory {
+  if (t === 'direct') return 'direct';
+  if (t.startsWith('transit_domestic')) return 'hub_domestic';
+  return 'transit_international';
+}
 
 function findHotel(list: HotelInfo[], name: string): HotelInfo {
   const hotel = list.find((h) => h.name === name);
@@ -48,6 +54,15 @@ function make(s: Spec): Package {
   const brand = travelBrands[s.brand];
   const airport = airports.find((a) => a.code === s.airport);
   if (!airport) throw new Error(`Bandara tidak ditemukan: ${s.airport}`);
+  const airline = airlines.find((a) => a.name === s.aircraft);
+  if (!airline) throw new Error(`Maskapai tidak ditemukan: ${s.aircraft}`);
+  const category = categoryOfTransit(s.transit);
+  if (!airport.flightCategories.includes(category)) {
+    throw new Error(`Paket ${s.id}: Bandara ${s.airport} belum mendukung kategori ${category}`);
+  }
+  if (!airline.flightCategories.includes(category) || !airline.airportCodes.includes(s.airport)) {
+    throw new Error(`Paket ${s.id}: Maskapai ${s.aircraft} tidak mendukung ${s.airport} / ${category}`);
+  }
   const mk = findHotel(makkahHotels, s.mk);
   const md = findHotel(madinahHotels, s.md);
   return {

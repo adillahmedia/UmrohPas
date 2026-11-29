@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '../utils/cn';
 
@@ -7,12 +7,17 @@ interface Props {
   label: string;
   count?: number;
   defaultOpen?: boolean;
+  forceOpen?: boolean;
   variant?: 'card' | 'plain';
   children: ReactNode;
 }
 
-export function FilterSection({ icon, label, count = 0, defaultOpen = true, variant = 'card', children }: Props) {
+export function FilterSection({ icon, label, count = 0, defaultOpen = true, forceOpen = false, variant = 'card', children }: Props) {
   const [open, setOpen] = useState(defaultOpen);
+
+  useEffect(() => {
+    if (forceOpen) setOpen(true);
+  }, [forceOpen]);
   return (
     <section
       className={cn(

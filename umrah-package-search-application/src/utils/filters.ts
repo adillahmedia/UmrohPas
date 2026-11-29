@@ -8,6 +8,7 @@ import type {
   SortKey,
   TransitType,
 } from '../types';
+import { getActiveAirlines } from './compatibility';
 import { formatDate } from './format';
 
 export const defaultHotel = (): HotelFilterValue => ({
@@ -20,36 +21,34 @@ export const defaultHotel = (): HotelFilterValue => ({
 
 export const defaultFlightTypes = (): FlightTypes => ({
   direct: false,
-  transit: false,
-  transitDomestic: true,
+  transitDomestic: false,
   transitDomesticOvernight: true,
   transitDomesticNoOvernight: true,
-  transitInternational: true,
+  transitInternational: false,
   transitInternationalCityTour: true,
   transitInternationalNoCityTour: true,
 });
 
-export function normalizeFlightTypes(ft?: Partial<FlightTypes>): FlightTypes {
+export function normalizeFlightTypes(ft?: Partial<FlightTypes> & { transit?: boolean }): FlightTypes {
   const def = defaultFlightTypes();
   if (!ft) return def;
+  const legacyInactive = 'transit' in ft && ft.transit === false;
   const transitDomesticOvernight = ft.transitDomesticOvernight ?? def.transitDomesticOvernight;
   const transitDomesticNoOvernight = ft.transitDomesticNoOvernight ?? def.transitDomesticNoOvernight;
   const transitInternationalCityTour = ft.transitInternationalCityTour ?? def.transitInternationalCityTour;
   const transitInternationalNoCityTour = ft.transitInternationalNoCityTour ?? def.transitInternationalNoCityTour;
 
   const transitDomestic =
-    transitDomesticOvernight || transitDomesticNoOvernight
+    !legacyInactive && (transitDomesticOvernight || transitDomesticNoOvernight)
       ? (ft.transitDomestic ?? def.transitDomestic)
       : false;
   const transitInternational =
-    transitInternationalCityTour || transitInternationalNoCityTour
+    !legacyInactive && (transitInternationalCityTour || transitInternationalNoCityTour)
       ? (ft.transitInternational ?? def.transitInternational)
       : false;
-  const transit = transitDomestic || transitInternational ? (ft.transit ?? def.transit) : false;
 
   return {
     direct: ft.direct ?? def.direct,
-    transit,
     transitDomestic,
     transitDomesticOvernight,
     transitDomesticNoOvernight,
@@ -60,12 +59,12 @@ export function normalizeFlightTypes(ft?: Partial<FlightTypes>): FlightTypes {
 }
 
 export const defaultSaudiRoutes = (): SaudiRoutesFilter => ({
-  jedMed: false,
-  medJed: false,
-  jedJed: false,
+  jedMed: true,
+  medJed: true,
+  jedJed: true,
   jedJedMakkahFirst: true,
   jedJedMadinahFirst: true,
-  otherLanding: false,
+  otherLanding: true,
   otherLandingMakkahFirst: true,
   otherLandingMadinahFirst: true,
 });
@@ -109,18 +108,16 @@ export const createDefaultFilters = (): Filters => ({
 
 function allowedTransitTypes(rawFt: FlightTypes): TransitType[] | null {
   const ft = normalizeFlightTypes(rawFt);
-  if (!ft.direct && !ft.transit) return null;
+  if (!ft.direct && !ft.transitDomestic && !ft.transitInternational) return null;
   const allowed: TransitType[] = [];
   if (ft.direct) allowed.push('direct');
-  if (ft.transit) {
-    if (ft.transitDomestic) {
-      if (ft.transitDomesticOvernight) allowed.push('transit_domestic_overnight');
-      if (ft.transitDomesticNoOvernight) allowed.push('transit_domestic_no_overnight');
-    }
-    if (ft.transitInternational) {
-      if (ft.transitInternationalCityTour) allowed.push('transit_international_city_tour');
-      if (ft.transitInternationalNoCityTour) allowed.push('transit_international_no_city_tour');
-    }
+  if (ft.transitDomestic) {
+    if (ft.transitDomesticOvernight) allowed.push('transit_domestic_overnight');
+    if (ft.transitDomesticNoOvernight) allowed.push('transit_domestic_no_overnight');
+  }
+  if (ft.transitInternational) {
+    if (ft.transitInternationalCityTour) allowed.push('transit_international_city_tour');
+    if (ft.transitInternationalNoCityTour) allowed.push('transit_international_no_city_tour');
   }
   return allowed;
 }
@@ -148,9 +145,8 @@ function matchHotel(h: HotelFilterValue, hotel: Package['makkahHotel']): boolean
   }
 }
 
-function allowedSaudiRoutes(rawSr: SaudiRoutesFilter): string[] | null {
+function allowedSaudiRoutes(rawSr: SaudiRoutesFilter): string[] {
   const sr = normalizeSaudiRoutes(rawSr);
-  if (!sr.jedMed && !sr.medJed && !sr.jedJed && !sr.otherLanding) return null;
   const allowed: string[] = [];
   if (sr.jedMed) allowed.push('JED - MED (Makkah Dulu)');
   if (sr.medJed) allowed.push('MED - JED (Madinah Dulu)');
@@ -168,7 +164,10 @@ function allowedSaudiRoutes(rawSr: SaudiRoutesFilter): string[] | null {
 export function filterPackages(filters: Filters, packages: Package[]): Package[] {
   const transitAllowed = allowedTransitTypes(filters.flightTypes);
   const routeAllowed = allowedSaudiRoutes(filters.saudiRoutes);
+  const activeAirlines = getActiveAirlines(filters);
   return packages.filter((pkg) => {
+    if (filters.airports.length === 0 || !filters.airports.includes(pkg.airportCode)) return false;
+    if (!routeAllowed.includes(pkg.saudiRoute)) return false;
     if (filters.departureDateStart && filters.departureDateEnd) {
       if (pkg.departureDate < filters.departureDateStart || pkg.departureDate > filters.departureDateEnd) {
         return false;
@@ -182,9 +181,7 @@ export function filterPackages(filters: Filters, packages: Package[]): Package[]
       if (!match) return false;
     }
     if (transitAllowed && !transitAllowed.includes(pkg.transitType)) return false;
-    if (filters.airports.length > 0 && !filters.airports.includes(pkg.airportCode)) return false;
-    if (routeAllowed && !routeAllowed.includes(pkg.saudiRoute)) return false;
-    if (filters.aircrafts.length > 0 && !filters.aircrafts.includes(pkg.aircraft)) return false;
+    if (activeAirlines.length > 0 && !activeAirlines.includes(pkg.aircraft)) return false;
     if (filters.travelBrands.length > 0 && !filters.travelBrands.includes(pkg.travelBrand)) return false;
     if (!matchHotel(filters.makkahHotel, pkg.makkahHotel)) return false;
     if (!matchHotel(filters.madinahHotel, pkg.madinahHotel)) return false;
@@ -211,27 +208,30 @@ export function describeFlightTypes(rawFt: FlightTypes): string[] {
   const ft = normalizeFlightTypes(rawFt);
   const out: string[] = [];
   if (ft.direct) out.push('Langsung');
-  if (ft.transit) {
-    const domSub = ft.transitDomestic
-      ? [
-          ft.transitDomesticOvernight && 'Menginap',
-          ft.transitDomesticNoOvernight && 'Tidak Menginap',
-        ].filter(Boolean)
-      : [];
-    const intSub = ft.transitInternational
-      ? [
-          ft.transitInternationalCityTour && 'City Tour',
-          ft.transitInternationalNoCityTour && 'Tanpa City Tour',
-        ].filter(Boolean)
-      : [];
+  if (ft.transitDomestic) {
+    const domSub = [
+      ft.transitDomesticOvernight && 'Menginap',
+      ft.transitDomesticNoOvernight && 'Tidak Menginap',
+    ].filter(Boolean);
     if (domSub.length) {
-      out.push(domSub.length === 2 ? 'Transit Domestik' : `Transit Domestik (${domSub.join(', ')})`);
+      out.push(
+        domSub.length === 2
+          ? 'Langsung (Hub Domestik)'
+          : `Langsung (Hub Domestik · ${domSub.join(', ')})`,
+      );
     }
+  }
+  if (ft.transitInternational) {
+    const intSub = [
+      ft.transitInternationalCityTour && 'City Tour',
+      ft.transitInternationalNoCityTour && 'Tanpa City Tour',
+    ].filter(Boolean);
     if (intSub.length) {
-      out.push(intSub.length === 2 ? 'Transit Internasional' : `Transit Internasional (${intSub.join(', ')})`);
-    }
-    if (!domSub.length && !intSub.length) {
-      out.push('Transit (Tanpa opsi)');
+      out.push(
+        intSub.length === 2
+          ? 'Transit Internasional'
+          : `Transit Internasional (${intSub.join(', ')})`,
+      );
     }
   }
   return out;
@@ -309,7 +309,15 @@ export function getActiveChips(filters: Filters, lookup: { airport: (c: string) 
       id: 'flight',
       label: 'Penerbangan',
       value: ft.join(', '),
-      clear: (f) => ({ ...f, flightTypes: { ...f.flightTypes, direct: false, transit: false } }),
+      clear: (f) => ({
+        ...f,
+        flightTypes: {
+          ...normalizeFlightTypes(f.flightTypes),
+          direct: false,
+          transitDomestic: false,
+          transitInternational: false,
+        },
+      }),
     });
   }
   if (filters.airports.length) {
@@ -321,28 +329,24 @@ export function getActiveChips(filters: Filters, lookup: { airport: (c: string) 
     });
   }
   const sr = describeSaudiRoutes(filters.saudiRoutes);
-  if (sr.length) {
+  const allRoutesSelected = allowedSaudiRoutes(filters.saudiRoutes).length === 6;
+  if (sr.length && !allRoutesSelected) {
     chips.push({
       id: 'routes',
       label: 'Rute Saudi',
       value: sr.length > 2 ? `${sr.length} rute` : sr.map((r) => r.label).join(', '),
       clear: (f) => ({
         ...f,
-        saudiRoutes: {
-          ...f.saudiRoutes,
-          jedMed: false,
-          medJed: false,
-          jedJed: false,
-          otherLanding: false,
-        },
+        saudiRoutes: defaultSaudiRoutes(),
       }),
     });
   }
-  if (filters.aircrafts.length) {
+  const activeAirlines = getActiveAirlines(filters);
+  if (activeAirlines.length) {
     chips.push({
       id: 'aircrafts',
       label: 'Maskapai',
-      value: filters.aircrafts.length > 2 ? `${filters.aircrafts.length} maskapai` : filters.aircrafts.join(', '),
+      value: activeAirlines.length > 2 ? `${activeAirlines.length} maskapai` : activeAirlines.join(', '),
       clear: (f) => ({ ...f, aircrafts: [] }),
     });
   }

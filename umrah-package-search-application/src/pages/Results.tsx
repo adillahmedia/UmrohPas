@@ -61,8 +61,8 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
     [filters],
   );
 
-  const reset = () => onChange(createDefaultFilters());
-  const clearAll = () => onChange(createEmptyFilters());
+  const reset = () => onChange({ ...createDefaultFilters(), airports: filters.airports });
+  const clearAll = () => onChange({ ...createEmptyFilters(), airports: filters.airports });
 
   return (
     <div className="min-h-screen bg-slate-50">

@@ -41,16 +41,16 @@ export function diffDays(a: string, b: string): number {
 
 export const transitLabels: Record<TransitType, string> = {
   direct: 'Langsung',
-  transit_domestic_overnight: 'Transit Domestik (Menginap)',
-  transit_domestic_no_overnight: 'Transit Domestik (Tanpa Menginap)',
+  transit_domestic_overnight: 'Langsung (Hub Domestik · Menginap)',
+  transit_domestic_no_overnight: 'Langsung (Hub Domestik · Tidak Menginap)',
   transit_international_city_tour: 'Transit Internasional (City Tour)',
   transit_international_no_city_tour: 'Transit Internasional (Tanpa City Tour)',
 };
 
 export function flightSummary(pkg: Package): string {
   if (pkg.transitType === 'direct') return 'Langsung';
-  const kind = pkg.transitType.startsWith('transit_domestic') ? 'Domestik' : 'Internasional';
-  return `Transit ${kind}`;
+  if (pkg.transitType.startsWith('transit_domestic')) return 'Langsung (Hub Domestik)';
+  return 'Transit Internasional';
 }
 
 export function flightDetail(pkg: Package): string {

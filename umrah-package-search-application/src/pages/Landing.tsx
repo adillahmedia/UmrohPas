@@ -5,7 +5,7 @@ import { Logo } from '../components/Logo';
 import { allPackages } from '../data/packages';
 import { travelBrands } from '../data/travelAgencies';
 import type { Filters } from '../types';
-import { createDefaultFilters } from '../utils/filters';
+import { createDefaultFilters, describeSaudiRoutes } from '../utils/filters';
 
 interface Props {
   filters: Filters;
@@ -20,14 +20,25 @@ const features = [
 ];
 
 export function Landing({ filters, onChange, onSearch }: Props) {
-  const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  const errors: string[] = [];
+  if (filters.airports.length === 0) {
+    errors.push('Bandara Keberangkatan wajib diisi terlebih dahulu.');
+  }
+  if (describeSaudiRoutes(filters.saudiRoutes).length === 0) {
+    errors.push('Rute di Arab Saudi wajib diisi terlebih dahulu (pilih minimal satu opsi).');
+  }
+  if (filters.departureDateStart && !filters.departureDateEnd) {
+    errors.push('Pilih tanggal akhir rentang keberangkatan, atau hapus tanggal untuk melihat semua jadwal.');
+  }
 
   const submit = () => {
-    if (filters.departureDateStart && !filters.departureDateEnd) {
-      setError('Pilih tanggal akhir rentang keberangkatan, atau hapus tanggal untuk melihat semua jadwal.');
+    if (errors.length > 0) {
+      setSubmitted(true);
       return;
     }
-    setError('');
+    setSubmitted(false);
     onSearch();
   };
 
@@ -60,11 +71,16 @@ export function Landing({ filters, onChange, onSearch }: Props) {
           </div>
 
           <div className="mt-10 rounded-xl border border-slate-200 bg-slate-50/80 p-3 shadow-sm backdrop-blur sm:p-4">
-            <FilterFields filters={filters} onChange={onChange} variant="landing" />
+            <FilterFields filters={filters} onChange={onChange} variant="landing" showValidation={submitted} />
 
-            {error && (
+            {submitted && errors.length > 0 && (
               <div role="alert" className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="space-y-1">
+                  {errors.map((err) => (
+                    <p key={err}>{err}</p>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -79,7 +95,7 @@ export function Landing({ filters, onChange, onSearch }: Props) {
               <button
                 type="button"
                 onClick={() => {
-                  setError('');
+                  setSubmitted(false);
                   onChange(createDefaultFilters());
                 }}
                 className="inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"

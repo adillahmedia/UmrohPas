@@ -10,7 +10,6 @@ export interface HotelFilterValue {
 
 export interface FlightTypes {
   direct: boolean;
-  transit: boolean;
   transitDomestic: boolean;
   transitDomesticOvernight: boolean;
   transitDomesticNoOvernight: boolean;
@@ -78,15 +77,20 @@ export interface Package {
   promo?: boolean;
 }
 
+export type FlightCategory = 'direct' | 'hub_domestic' | 'transit_international';
+
 export interface Airport {
   code: string;
   name: string;
   city: string;
+  flightCategories: FlightCategory[];
 }
 
 export interface Airline {
   name: string;
   iata: string;
+  flightCategories: FlightCategory[];
+  airportCodes: string[];
 }
 
 export interface TravelAgency {

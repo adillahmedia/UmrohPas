@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { AlertCircle, ChevronDown, X } from 'lucide-react';
 import type { SaudiRoutesFilter } from '../types';
 import { cn } from '../utils/cn';
-import { describeSaudiRoutes, normalizeSaudiRoutes } from '../utils/filters';
+import { defaultSaudiRoutes, describeSaudiRoutes, normalizeSaudiRoutes } from '../utils/filters';
 import { Checkbox, useClickOutside } from './ui';
 
 interface Props {
@@ -89,6 +89,16 @@ export function SaudiRouteSelector({ value, onChange }: Props) {
   const set = (patch: Partial<SaudiRoutesFilter>) => onChange({ ...current, ...patch });
   const chips = describeSaudiRoutes(current);
   const count = chips.length;
+  const isEmpty = count === 0;
+  const allSelected =
+    current.jedMed &&
+    current.medJed &&
+    current.jedJed &&
+    current.jedJedMakkahFirst &&
+    current.jedJedMadinahFirst &&
+    current.otherLanding &&
+    current.otherLandingMakkahFirst &&
+    current.otherLandingMadinahFirst;
 
   const clearSelected = () =>
     set({
@@ -98,15 +108,22 @@ export function SaudiRouteSelector({ value, onChange }: Props) {
       otherLanding: false,
     });
 
+  const selectAll = () => onChange(defaultSaudiRoutes());
+
   return (
     <div ref={ref} className="relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
+        aria-invalid={isEmpty}
         className={cn(
           'flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2.5 text-left text-sm transition',
-          open ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-slate-300 hover:border-slate-400',
+          open
+            ? 'border-emerald-500 ring-2 ring-emerald-200'
+            : isEmpty
+              ? 'border-red-400 hover:border-red-500'
+              : 'border-slate-300 hover:border-slate-400',
         )}
       >
         <span className={cn('truncate', count ? 'font-medium text-slate-900' : 'text-slate-500')}>
@@ -211,8 +228,23 @@ export function SaudiRouteSelector({ value, onChange }: Props) {
             />
           </div>
           <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-3 py-2 text-xs">
-            <span className="text-slate-500">{count} dipilih</span>
+            {isEmpty ? (
+              <span className="inline-flex items-center gap-1 font-medium text-red-600">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" /> Pilih minimal satu opsi
+              </span>
+            ) : (
+              <span className="text-slate-500">{count} dipilih</span>
+            )}
             <div className="flex gap-3">
+              {!allSelected && (
+                <button
+                  type="button"
+                  onClick={selectAll}
+                  className="font-medium text-emerald-700 hover:text-emerald-800"
+                >
+                  Pilih semua
+                </button>
+              )}
               {count > 0 && (
                 <button
                   type="button"
@@ -232,6 +264,12 @@ export function SaudiRouteSelector({ value, onChange }: Props) {
             </div>
           </div>
         </div>
+      )}
+
+      {isEmpty && (
+        <p role="alert" className="mt-1.5 flex items-center gap-1 text-xs font-medium text-red-600">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" /> Pilih minimal satu opsi
+        </p>
       )}
 
       {chips.length > 0 && (

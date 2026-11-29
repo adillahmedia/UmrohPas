@@ -1,39 +1,111 @@
-import type { Airline, Airport, HotelInfo } from '../types';
+import type { Airline, Airport, FlightCategory, HotelInfo } from '../types';
 
-export const airports: Airport[] = [
-  { code: 'CGK', name: 'Soekarno-Hatta', city: 'Jakarta' },
-  { code: 'SUB', name: 'Juanda', city: 'Surabaya' },
-  { code: 'KNO', name: 'Kualanamu', city: 'Medan' },
-  { code: 'UPG', name: 'Sultan Hasanuddin', city: 'Makassar' },
-  { code: 'KJT', name: 'Kertajati', city: 'Majalengka' },
-  { code: 'SRG', name: 'Ahmad Yani', city: 'Semarang' },
-  { code: 'YIA', name: 'Yogyakarta International', city: 'Yogyakarta' },
-  { code: 'SOC', name: 'Adi Soemarmo', city: 'Solo' },
-  { code: 'BTH', name: 'Hang Nadim', city: 'Batam' },
-  { code: 'PLM', name: 'Sultan Mahmud Badaruddin II', city: 'Palembang' },
-  { code: 'PKU', name: 'Sultan Syarif Kasim II', city: 'Pekanbaru' },
-  { code: 'PDG', name: 'Minangkabau', city: 'Padang' },
-  { code: 'BPN', name: 'Sultan Aji Muhammad Sulaiman', city: 'Balikpapan' },
-  { code: 'BDJ', name: 'Syamsudin Noor', city: 'Banjarmasin' },
-  { code: 'LOP', name: 'Lombok International', city: 'Lombok' },
-  { code: 'DPS', name: 'Ngurah Rai', city: 'Denpasar' },
-  { code: 'BTJ', name: 'Sultan Iskandar Muda', city: 'Banda Aceh' },
-  { code: 'HLP', name: 'Halim Perdanakusuma', city: 'Jakarta' },
-  { code: 'MDC', name: 'Sam Ratulangi', city: 'Manado' },
-  { code: 'BDO', name: 'Husein Sastranegara', city: 'Bandung' },
+export const ALL_FLIGHT_CATEGORIES: FlightCategory[] = [
+  'direct',
+  'hub_domestic',
+  'transit_international',
 ];
 
+export const flightCategoryLabels: Record<FlightCategory, string> = {
+  direct: 'Langsung',
+  hub_domestic: 'Langsung (Hub Domestik)',
+  transit_international: 'Transit Internasional',
+};
+
+/**
+ * Admin-overviewable Airport configuration:
+ * `flightCategories` controls which Tipe Penerbangan each departure airport supports.
+ * Updating an airport's `flightCategories` automatically updates all filter availability & warnings.
+ */
+export const airports: Airport[] = [
+  { code: 'CGK', name: 'Soekarno-Hatta', city: 'Jakarta', flightCategories: ['direct', 'transit_international'] },
+  { code: 'SUB', name: 'Juanda', city: 'Surabaya', flightCategories: ['direct', 'hub_domestic', 'transit_international'] },
+  { code: 'KNO', name: 'Kualanamu', city: 'Medan', flightCategories: ['direct', 'hub_domestic', 'transit_international'] },
+  { code: 'UPG', name: 'Sultan Hasanuddin', city: 'Makassar', flightCategories: ['direct', 'hub_domestic', 'transit_international'] },
+  { code: 'KJT', name: 'Kertajati', city: 'Majalengka', flightCategories: ['direct', 'transit_international'] },
+  { code: 'SRG', name: 'Ahmad Yani', city: 'Semarang', flightCategories: ['hub_domestic'] },
+  { code: 'YIA', name: 'Yogyakarta International', city: 'Yogyakarta', flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'SOC', name: 'Adi Soemarmo', city: 'Solo', flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'BTH', name: 'Hang Nadim', city: 'Batam', flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'PLM', name: 'Sultan Mahmud Badaruddin II', city: 'Palembang', flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'PKU', name: 'Sultan Syarif Kasim II', city: 'Pekanbaru', flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'PDG', name: 'Minangkabau', city: 'Padang', flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'BPN', name: 'Sultan Aji Muhammad Sulaiman', city: 'Balikpapan', flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'BDJ', name: 'Syamsudin Noor', city: 'Banjarmasin', flightCategories: ['hub_domestic'] },
+  { code: 'LOP', name: 'Lombok International', city: 'Lombok', flightCategories: ['hub_domestic'] },
+  { code: 'DPS', name: 'Ngurah Rai', city: 'Denpasar', flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'BTJ', name: 'Sultan Iskandar Muda', city: 'Banda Aceh', flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'HLP', name: 'Halim Perdanakusuma', city: 'Jakarta', flightCategories: ['direct', 'hub_domestic'] },
+  { code: 'MDC', name: 'Sam Ratulangi', city: 'Manado', flightCategories: ['hub_domestic'] },
+  { code: 'BDO', name: 'Husein Sastranegara', city: 'Bandung', flightCategories: ['hub_domestic'] },
+];
+
+/**
+ * Admin-overviewable Airline configuration:
+ * - `flightCategories`: which Tipe Penerbangan this airline operates on.
+ * - `airportCodes`: which Bandara Keberangkatan this airline serves.
+ */
 export const airlines: Airline[] = [
-  { name: 'Saudia Airlines', iata: 'SV' },
-  { name: 'Garuda Indonesia', iata: 'GA' },
-  { name: 'Lion Air', iata: 'JT' },
-  { name: 'Batik Air', iata: 'ID' },
-  { name: 'Citilink', iata: 'QG' },
-  { name: 'Emirates', iata: 'EK' },
-  { name: 'Qatar Airways', iata: 'QR' },
-  { name: 'Etihad Airways', iata: 'EY' },
-  { name: 'Turkish Airlines', iata: 'TK' },
-  { name: 'Oman Air', iata: 'WY' },
+  {
+    name: 'Saudia Airlines',
+    iata: 'SV',
+    flightCategories: ['direct', 'hub_domestic'],
+    airportCodes: ['CGK', 'SUB', 'KNO', 'UPG', 'KJT', 'HLP'],
+  },
+  {
+    name: 'Garuda Indonesia',
+    iata: 'GA',
+    flightCategories: ['direct', 'hub_domestic'],
+    airportCodes: ['CGK', 'SUB', 'KNO', 'UPG', 'KJT', 'SRG', 'YIA', 'SOC', 'PLM', 'PDG', 'BPN', 'BDJ', 'LOP', 'DPS', 'BTJ', 'MDC'],
+  },
+  {
+    name: 'Lion Air',
+    iata: 'JT',
+    flightCategories: ['direct', 'hub_domestic'],
+    airportCodes: ['CGK', 'SUB', 'KNO', 'UPG', 'KJT', 'SRG', 'YIA', 'SOC', 'BTH', 'PLM', 'PKU', 'PDG', 'BPN', 'BDJ', 'LOP', 'DPS', 'BTJ', 'MDC'],
+  },
+  {
+    name: 'Batik Air',
+    iata: 'ID',
+    flightCategories: ['hub_domestic', 'transit_international'],
+    airportCodes: ['CGK', 'SUB', 'KNO', 'UPG', 'SRG', 'YIA', 'SOC', 'BTH', 'PLM', 'PKU', 'PDG', 'BPN', 'BDJ', 'LOP', 'DPS', 'HLP'],
+  },
+  {
+    name: 'Citilink',
+    iata: 'QG',
+    flightCategories: ['direct', 'hub_domestic'],
+    airportCodes: ['CGK', 'SUB', 'KNO', 'SRG', 'YIA', 'SOC', 'BTH', 'PLM', 'PKU', 'PDG', 'BPN', 'BDJ', 'LOP', 'DPS', 'HLP', 'BDO'],
+  },
+  {
+    name: 'Emirates',
+    iata: 'EK',
+    flightCategories: ['transit_international'],
+    airportCodes: ['CGK', 'SUB', 'KNO', 'DPS'],
+  },
+  {
+    name: 'Qatar Airways',
+    iata: 'QR',
+    flightCategories: ['transit_international'],
+    airportCodes: ['CGK', 'SUB', 'KNO', 'UPG', 'YIA', 'DPS'],
+  },
+  {
+    name: 'Etihad Airways',
+    iata: 'EY',
+    flightCategories: ['transit_international'],
+    airportCodes: ['CGK', 'SUB', 'KNO', 'DPS'],
+  },
+  {
+    name: 'Turkish Airlines',
+    iata: 'TK',
+    flightCategories: ['transit_international'],
+    airportCodes: ['CGK', 'SUB', 'DPS'],
+  },
+  {
+    name: 'Oman Air',
+    iata: 'WY',
+    flightCategories: ['transit_international'],
+    airportCodes: ['CGK', 'SUB', 'KNO', 'BTH', 'PLM', 'PKU', 'PDG', 'BTJ'],
+  },
 ];
 
 export const saudiRoutes: string[] = [

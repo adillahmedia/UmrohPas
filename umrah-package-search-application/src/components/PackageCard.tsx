@@ -1,10 +1,42 @@
-import { CalendarDays, Clock, MessageCircle, Plane, PlaneTakeoff, Star, Tag } from 'lucide-react';
-import type { HotelInfo, Package } from '../types';
-import { flightSummary, formatDate, formatRupiah, whatsappLink } from '../utils/format';
+import {
+  Armchair,
+  ArrowUpRight,
+  CalendarDays,
+  Check,
+  Clock,
+  Crown,
+  MessageCircle,
+  Plane,
+  PlaneTakeoff,
+  Star,
+  Tag,
+  UserCheck,
+  Users,
+  X,
+} from 'lucide-react';
+import { bsiExchangeRates, cabinClassOptions, includedLeafLabels } from '../data/constants';
+import type { CabinFilterValue, HotelInfo, IncludedFilterValue, Package, PriceFilterValue } from '../types';
+import { cn } from '../utils/cn';
+import {
+  getEffectivePackagePricing,
+  getPackageCabinBadges,
+  getPackageIncludedMatches,
+} from '../utils/filters';
+import {
+  flightSummary,
+  formatAddonIdr,
+  formatDate,
+  formatNativeCurrency,
+  formatRupiah,
+  whatsappLink,
+} from '../utils/format';
 
 interface Props {
   pkg: Package;
   onDetail: (pkg: Package) => void;
+  priceFilter?: PriceFilterValue;
+  includedFilter?: IncludedFilterValue;
+  cabinFilter?: CabinFilterValue;
 }
 
 export function Stars({ stars }: { stars: string }) {
@@ -46,7 +78,30 @@ function Info({ icon, label, value }: { icon: React.ReactNode; label: string; va
   );
 }
 
-export function PackageCard({ pkg, onDetail }: Props) {
+export function PackageCard({ pkg, onDetail, priceFilter, includedFilter, cabinFilter }: Props) {
+  const pricing = getEffectivePackagePricing(pkg, priceFilter);
+  const displayIdr = pricing?.idrAmount ?? pkg.price;
+  const roomBadge = pricing
+    ? pricing.isAnomalyNoQuad && pricing.roomType === 'triple'
+      ? 'Mulai Triple (Maks. 3/kamar)'
+      : `Kamar ${pricing.roomLabel}`
+    : 'Kamar Quad';
+
+  const baseCabinMeta = cabinClassOptions.find((o) => o.value === pkg.cabin.baseClass);
+  const cabinBadges = getPackageCabinBadges(cabinFilter, pkg);
+
+  const matchBreakdown = getPackageIncludedMatches(includedFilter, pkg);
+  const activeLeafLabels = new Set(
+    matchBreakdown.baseIncludedKeys.map((k) => includedLeafLabels[k]),
+  );
+  const sortedIncludes = [
+    ...pkg.includes.filter((i) => activeLeafLabels.has(i)),
+    ...pkg.includes.filter((i) => !activeLeafLabels.has(i)),
+  ];
+  const extraMatchedBadgesCount =
+    matchBreakdown.upgradeMatchedItems.length + matchBreakdown.excludedLabels.length;
+  const maxBasePills = Math.max(2, 5 - extraMatchedBadgesCount);
+
   return (
     <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
       <header className="flex items-center justify-between gap-3 bg-slate-900 px-5 py-3.5 text-white">
@@ -56,7 +111,9 @@ export function PackageCard({ pkg, onDetail }: Props) {
           </span>
           <div className="min-w-0">
             <h3 className="truncate text-base font-semibold">{pkg.travelBrand}</h3>
-            <p className="truncate text-xs text-slate-400">{pkg.aircraft}</p>
+            <p className="truncate text-xs text-slate-400">
+              {pkg.aircraft} · {baseCabinMeta?.label ?? 'Economy'}
+            </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -72,6 +129,36 @@ export function PackageCard({ pkg, onDetail }: Props) {
       </header>
 
       <div className="space-y-4 p-5">
+        {pkg.tokoh.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {pkg.tokoh.map((t) =>
+              t.mendampingi ? (
+                <span
+                  key={t.tokohId}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900"
+                >
+                  <UserCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <span>
+                    Mendampingi: {t.name}
+                    {t.afiliasi === 'pemilik' ? ' (Pemilik)' : ''}
+                  </span>
+                </span>
+              ) : (
+                <span
+                  key={t.tokohId}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-600"
+                >
+                  <Users className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <span>
+                    {t.afiliasi === 'pemilik' ? 'Pemilik Travel' : 'Ambasador Travel'}:{' '}
+                    <strong className="font-semibold text-slate-800">{t.name}</strong>
+                  </span>
+                </span>
+              ),
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Info icon={<CalendarDays className="h-4 w-4" />} label="Berangkat" value={formatDate(pkg.departureDate)} />
           <Info icon={<Clock className="h-4 w-4" />} label="Durasi" value={`${pkg.travelDays} hari`} />
@@ -79,26 +166,129 @@ export function PackageCard({ pkg, onDetail }: Props) {
           <Info icon={<PlaneTakeoff className="h-4 w-4" />} label="Bandara" value={`${pkg.airportCode} · ${pkg.airport}`} />
         </div>
 
+        {cabinBadges.length > 0 && (
+          <div className="space-y-1.5">
+            {cabinBadges.map((b, idx) => {
+              const isLuxury = b.label.includes('First');
+              if (b.kind === 'base_premium') {
+                return (
+                  <div
+                    key={`cabin-base-${idx}`}
+                    className={cn(
+                      'flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-3 py-1.5 text-xs',
+                      isLuxury
+                        ? 'border-amber-300 bg-amber-50/80 text-amber-950'
+                        : 'border-emerald-300 bg-emerald-50/80 text-emerald-950',
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      {isLuxury ? (
+                        <Crown className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                      ) : (
+                        <Armchair className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                      )}
+                      <span>Kabin {b.label}</span>
+                      <span className="rounded bg-white/80 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200/80">
+                        {b.coverageLabel}
+                      </span>
+                    </span>
+                    {b.note && <span className="text-[11px] text-slate-600">· {b.note}</span>}
+                  </div>
+                );
+              }
+              return (
+                <div
+                  key={`cabin-upg-${idx}`}
+                  className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-dashed border-amber-400 bg-amber-50/75 px-3 py-1.5 text-xs text-amber-950"
+                >
+                  <span className="inline-flex items-center gap-1 font-semibold">
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                    <span>
+                      Upgrade {b.label} ({b.addonIdr ? formatAddonIdr(b.addonIdr) : 'Tersedia'})
+                    </span>
+                    <span className="rounded bg-white/90 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-amber-300/70">
+                      {b.coverageLabel}
+                    </span>
+                  </span>
+                  {b.note && <span className="text-[11px] text-amber-900/80">· {b.note}</span>}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         <div className="grid gap-3 sm:grid-cols-2">
           <HotelRow city="Makkah" hotel={pkg.makkahHotel} />
           <HotelRow city="Madinah" hotel={pkg.madinahHotel} />
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {pkg.includes.slice(0, 4).map((i) => (
-            <span key={i} className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs text-slate-600">
-              {i}
+          {matchBreakdown.upgradeMatchedItems.map((u) => (
+            <span
+              key={`upg-${u.key}`}
+              className="inline-flex items-center gap-1 rounded-md border border-dashed border-amber-400 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900"
+            >
+              <ArrowUpRight className="h-3 w-3 shrink-0 text-amber-600" />
+              <span>
+                Upgrade: {u.label} ({formatAddonIdr(u.addonIdr)})
+              </span>
             </span>
           ))}
-          {pkg.includes.length > 4 && (
-            <span className="rounded-md px-2 py-1 text-xs font-medium text-slate-500">+{pkg.includes.length - 4} lainnya</span>
+          {matchBreakdown.excludedLabels.map((excLabel) => (
+            <span
+              key={`exc-${excLabel}`}
+              className="inline-flex items-center gap-1 rounded-md border border-[#cfa0ad] bg-[#faf2f4] px-2.5 py-1 text-xs font-medium text-[#63182b]"
+            >
+              <X className="h-3 w-3 shrink-0 text-[#962642]" />
+              <span>{excLabel}</span>
+            </span>
+          ))}
+          {sortedIncludes.slice(0, maxBasePills).map((i) => {
+            const matched = activeLeafLabels.has(i);
+            return (
+              <span
+                key={i}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs',
+                  matched
+                    ? 'border-emerald-200 bg-emerald-50 font-medium text-emerald-800'
+                    : 'border-slate-200 bg-slate-100 text-slate-600',
+                )}
+              >
+                {matched && <Check className="h-3 w-3 shrink-0 text-emerald-600" />}
+                <span>{i}</span>
+              </span>
+            );
+          })}
+          {sortedIncludes.length > maxBasePills && (
+            <span className="rounded-md px-2 py-1 text-xs font-medium text-slate-500">
+              +{sortedIncludes.length - maxBasePills} lainnya
+            </span>
           )}
         </div>
 
         <div className="flex flex-col gap-4 border-t border-slate-100 pt-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs text-slate-500">Harga mulai dari / pax</p>
-            <p className="text-2xl font-bold tracking-tight text-slate-900">{formatRupiah(pkg.price)}</p>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+              <span>Harga / pax</span>
+              <span className="text-slate-300">·</span>
+              <span
+                className={cn(
+                  'rounded px-1.5 py-0.5 text-[11px] font-semibold',
+                  pricing?.isAnomalyNoQuad && pricing.roomType === 'triple'
+                    ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+                    : 'bg-slate-100 text-slate-700',
+                )}
+              >
+                {roomBadge}
+              </span>
+            </div>
+            <p className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900">{formatRupiah(displayIdr)}</p>
+            {pkg.currency !== 'IDR' && pricing && (
+              <p className="mt-0.5 text-[11px] font-medium text-emerald-700">
+                {formatNativeCurrency(pricing.nativeAmount, pkg.currency)} · {bsiExchangeRates.sourceLabel}
+              </p>
+            )}
           </div>
           <div className="flex gap-2">
             <button

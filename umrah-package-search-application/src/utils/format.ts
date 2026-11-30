@@ -1,4 +1,5 @@
-import type { Package, TransitType } from '../types';
+import { DISTANCE_CAP, DISTANCE_NO_LIMIT, PRICE_NO_LIMIT } from '../data/constants';
+import type { CurrencyCode, Package, TransitType } from '../types';
 
 export const MONTHS_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -8,6 +9,47 @@ const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'S
 
 export function formatRupiah(value: number): string {
   return 'Rp ' + value.toLocaleString('id-ID');
+}
+
+export function formatDistance(value: number): string {
+  if (value >= DISTANCE_NO_LIMIT) return '2 km+';
+  if (value >= 1000) {
+    return `${(value / 1000).toString().replace('.', ',')} km`;
+  }
+  return `${value} m`;
+}
+
+export function formatDistanceRange(min: number, max: number): string {
+  if (min >= DISTANCE_CAP && max >= DISTANCE_NO_LIMIT) {
+    return '2 km+';
+  }
+  return `${formatDistance(min)} – ${formatDistance(max)}`;
+}
+
+export function formatJuta(value: number): string {
+  if (value >= PRICE_NO_LIMIT) return 'Rp 100 Jt+';
+  const millions = value / 1_000_000;
+  const formatted = Number.isInteger(millions)
+    ? String(millions)
+    : millions.toFixed(1).replace('.', ',');
+  return `Rp ${formatted} Jt`;
+}
+
+export function formatNativeCurrency(amount: number, currency: CurrencyCode): string {
+  if (currency === 'IDR') return formatRupiah(amount);
+  return `${currency} ${amount.toLocaleString('id-ID')}`;
+}
+
+export function formatAddonIdr(value: number): string {
+  if (value >= 1_000_000) {
+    const millions = value / 1_000_000;
+    const formatted = Number.isInteger(millions)
+      ? String(millions)
+      : Number((millions).toFixed(2)).toString().replace('.', ',');
+    return `+Rp ${formatted} Jt`;
+  }
+  const thousands = Math.round(value / 1_000);
+  return `+Rp ${thousands.toLocaleString('id-ID')} rb`;
 }
 
 export function toIso(y: number, m: number, d: number): string {

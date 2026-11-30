@@ -1,15 +1,52 @@
-import { DISTANCE_MAX, DISTANCE_MIN, travelDaysOptions } from '../data/constants';
+import {
+  DISTANCE_MAX,
+  DISTANCE_MIN,
+  PRICE_MIN,
+  PRICE_NO_LIMIT,
+  cabinClassOptions,
+  cabinCoverageLabels,
+  convertToIdr,
+  includedFlatItems,
+  includedLeafLabels,
+  madinahHotels,
+  makkahHotels,
+  roomTypeOptions,
+  travelDaysOptions,
+} from '../data/constants';
+import { allPackages } from '../data/packages';
+import { tokohCatalog, travelBrands } from '../data/travelAgencies';
 import type {
+  CabinCoverage,
+  CabinFilterValue,
   Filters,
   FlightTypes,
   HotelFilterValue,
+  HotelInfo,
+  IncludedFilterValue,
+  IncludedFlatKey,
+  IncludedLeafKey,
+  IncludedSegment,
+  IncludedTriState,
   Package,
+  PackageCabinUpgrade,
+  PackageTokohEntry,
+  PriceFilterValue,
+  RoomType,
   SaudiRoutesFilter,
   SortKey,
+  TokohFilterValue,
   TransitType,
 } from '../types';
-import { getActiveAirlines } from './compatibility';
-import { formatDate } from './format';
+import {
+  formatStarLabel,
+  getActiveAirlines,
+  getActiveHotelNames,
+  inHotelDistanceRange,
+  isHotelDistanceActive,
+  isHotelStarsActive,
+  sortStars,
+} from './compatibility';
+import { formatDate, formatDistanceRange, formatJuta } from './format';
 
 export const defaultHotel = (): HotelFilterValue => ({
   mode: 'stars',
@@ -88,6 +125,151 @@ export function normalizeSaudiRoutes(sr?: Partial<SaudiRoutesFilter> | string[])
   };
 }
 
+export const defaultPriceFilter = (): PriceFilterValue => ({
+  mode: 'rooms',
+  roomTypes: ['quad'],
+  min: PRICE_MIN,
+  max: PRICE_NO_LIMIT,
+});
+
+export function normalizePriceFilter(raw?: Partial<PriceFilterValue>): PriceFilterValue {
+  const def = defaultPriceFilter();
+  if (!raw) return def;
+  const roomTypes =
+    Array.isArray(raw.roomTypes) && raw.roomTypes.length > 0 ? raw.roomTypes : def.roomTypes;
+  return {
+    mode: raw.mode ?? def.mode,
+    roomTypes,
+    min: raw.min ?? def.min,
+    max: raw.max ?? def.max,
+  };
+}
+
+const UMUM_FLAT_SET = new Set<IncludedFlatKey>(
+  includedFlatItems.filter((i) => i.segment === 'umum').map((i) => i.key),
+);
+
+function coerceTriState(v: unknown, fallback: IncludedTriState): IncludedTriState {
+  if (v === 'include' || v === 'exclude' || v === 'neutral') return v;
+  if (v === true) return 'include';
+  if (v === false) return 'neutral';
+  return fallback;
+}
+
+export const defaultIncludedFilter = (): IncludedFilterValue => ({
+  mode: 'umum',
+  items: [],
+  excludedItems: [],
+  allowUpgrade: false,
+  perlengkapan: false,
+  koperBesar: 'include',
+  koperKabin: 'include',
+  seragam: 'include',
+  makan: false,
+  makanFullBoard: 'include',
+  makanSpesifik: 'include',
+});
+
+export function normalizeIncludedFilter(raw?: Partial<IncludedFilterValue>): IncludedFilterValue {
+  const def = defaultIncludedFilter();
+  if (!raw) return def;
+
+  const items = Array.isArray(raw.items) ? raw.items : def.items;
+  const rawExcluded = Array.isArray(raw.excludedItems) ? raw.excludedItems : def.excludedItems;
+  // Exclude ('Tanpa') applies only to Khusus & Trending (never Umum), and never overlaps with items
+  const excludedItems = rawExcluded.filter(
+    (k) => !UMUM_FLAT_SET.has(k) && !items.includes(k),
+  );
+
+  let koperBesar = coerceTriState(raw.koperBesar, def.koperBesar);
+  let koperKabin = coerceTriState(raw.koperKabin, def.koperKabin);
+  let seragam = coerceTriState(raw.seragam, def.seragam);
+  const hasActiveEquipChild =
+    koperBesar !== 'neutral' || koperKabin !== 'neutral' || seragam !== 'neutral';
+  const perlengkapan = hasActiveEquipChild ? Boolean(raw.perlengkapan) : false;
+  if (!perlengkapan && !hasActiveEquipChild) {
+    koperBesar = 'include';
+    koperKabin = 'include';
+    seragam = 'include';
+  }
+
+  let makanFullBoard = coerceTriState(raw.makanFullBoard, def.makanFullBoard);
+  let makanSpesifik = coerceTriState(raw.makanSpesifik, def.makanSpesifik);
+  const hasActiveMealChild = makanFullBoard !== 'neutral' || makanSpesifik !== 'neutral';
+  const makan = hasActiveMealChild ? Boolean(raw.makan) : false;
+  if (!makan && !hasActiveMealChild) {
+    makanFullBoard = 'include';
+    makanSpesifik = 'include';
+  }
+
+  return {
+    mode: raw.mode ?? def.mode,
+    items,
+    excludedItems,
+    allowUpgrade: Boolean(raw.allowUpgrade),
+    perlengkapan,
+    koperBesar,
+    koperKabin,
+    seragam,
+    makan,
+    makanFullBoard,
+    makanSpesifik,
+  };
+}
+
+export const defaultTokohFilter = (): TokohFilterValue => ({
+  mode: 'travel',
+  tokohIds: [],
+  mendampingi: false,
+  afiliasi: false,
+  pemilik: true,
+  ambasador: true,
+});
+
+export function normalizeTokohFilter(raw?: Partial<TokohFilterValue>): TokohFilterValue {
+  const def = defaultTokohFilter();
+  if (!raw) return def;
+  const pemilik = raw.pemilik ?? def.pemilik;
+  const ambasador = raw.ambasador ?? def.ambasador;
+  const anyAfiliasiChild = pemilik || ambasador;
+  const afiliasi = anyAfiliasiChild ? Boolean(raw.afiliasi) : false;
+
+  return {
+    mode: raw.mode ?? def.mode,
+    tokohIds: Array.isArray(raw.tokohIds) ? raw.tokohIds : def.tokohIds,
+    mendampingi: Boolean(raw.mendampingi),
+    afiliasi,
+    pemilik: !afiliasi && !anyAfiliasiChild ? true : pemilik,
+    ambasador: !afiliasi && !anyAfiliasiChild ? true : ambasador,
+  };
+}
+
+export const defaultCabinFilter = (): CabinFilterValue => ({
+  mode: 'airline',
+  classes: ['economy'],
+  allowUpgrade: false,
+  fullIntl: true,
+  partialIntl: true,
+});
+
+export function normalizeCabinFilter(raw?: Partial<CabinFilterValue>): CabinFilterValue {
+  const def = defaultCabinFilter();
+  if (!raw) return def;
+  const classes =
+    Array.isArray(raw.classes) && raw.classes.length > 0 ? raw.classes : def.classes;
+  const rawFull = raw.fullIntl ?? def.fullIntl;
+  const rawPartial = raw.partialIntl ?? def.partialIntl;
+  const bothOff = !rawFull && !rawPartial;
+
+  return {
+    mode: raw.mode ?? def.mode,
+    classes,
+    allowUpgrade: Boolean(raw.allowUpgrade),
+    fullIntl: bothOff ? true : rawFull,
+    partialIntl: bothOff ? true : rawPartial,
+  };
+}
+
 export const createEmptyFilters = (): Filters => ({
   departureDateStart: '',
   departureDateEnd: '',
@@ -96,9 +278,13 @@ export const createEmptyFilters = (): Filters => ({
   airports: [],
   saudiRoutes: defaultSaudiRoutes(),
   aircrafts: [],
+  cabin: defaultCabinFilter(),
   travelBrands: [],
+  tokoh: defaultTokohFilter(),
   makkahHotel: defaultHotel(),
   madinahHotel: defaultHotel(),
+  price: defaultPriceFilter(),
+  included: defaultIncludedFilter(),
 });
 
 export const createDefaultFilters = (): Filters => ({
@@ -122,27 +308,31 @@ function allowedTransitTypes(rawFt: FlightTypes): TransitType[] | null {
   return allowed;
 }
 
-export function hotelFilterActive(h: HotelFilterValue): boolean {
-  switch (h.mode) {
-    case 'stars':
-      return h.stars.length > 0;
-    case 'distance':
-      return h.distanceMin > DISTANCE_MIN || h.distanceMax < DISTANCE_MAX;
-    case 'name':
-      return h.names.length > 0;
-  }
+export function hotelFilterCount(h: HotelFilterValue, catalogHotels: HotelInfo[]): number {
+  let count = 0;
+  if (isHotelStarsActive(h)) count += 1;
+  if (isHotelDistanceActive(h)) count += 1;
+  if (getActiveHotelNames(h, catalogHotels).length > 0) count += 1;
+  return count;
 }
 
-function matchHotel(h: HotelFilterValue, hotel: Package['makkahHotel']): boolean {
-  if (!hotelFilterActive(h)) return true;
-  switch (h.mode) {
-    case 'stars':
-      return h.stars.includes(hotel.stars);
-    case 'distance':
-      return hotel.distance >= h.distanceMin && hotel.distance <= h.distanceMax;
-    case 'name':
-      return h.names.includes(hotel.name);
-  }
+export function hotelFilterActive(h: HotelFilterValue, catalogHotels: HotelInfo[] = []): boolean {
+  return hotelFilterCount(h, catalogHotels) > 0;
+}
+
+function matchHotel(
+  h: HotelFilterValue,
+  hotel: Package['makkahHotel'],
+  catalogHotels: HotelInfo[],
+): boolean {
+  const starsActive = isHotelStarsActive(h);
+  const distanceActive = isHotelDistanceActive(h);
+  const activeNames = getActiveHotelNames(h, catalogHotels);
+
+  if (starsActive && !h.stars.includes(hotel.stars)) return false;
+  if (distanceActive && !inHotelDistanceRange(hotel.distance, h)) return false;
+  if (activeNames.length > 0 && !activeNames.includes(hotel.name)) return false;
+  return true;
 }
 
 function allowedSaudiRoutes(rawSr: SaudiRoutesFilter): string[] {
@@ -159,6 +349,685 @@ function allowedSaudiRoutes(rawSr: SaudiRoutesFilter): string[] {
     if (sr.otherLandingMadinahFirst) allowed.push('Landing selain JED/MED (Madinah Dulu)');
   }
   return allowed;
+}
+
+export function isPriceRoomsActive(raw?: Partial<PriceFilterValue>): boolean {
+  const pf = normalizePriceFilter(raw);
+  return pf.roomTypes.length > 0;
+}
+
+export function isPriceRoomsCustom(raw?: Partial<PriceFilterValue>): boolean {
+  const pf = normalizePriceFilter(raw);
+  return !(pf.roomTypes.length === 1 && pf.roomTypes[0] === 'quad');
+}
+
+export function isPriceRangeActive(raw?: Partial<PriceFilterValue>): boolean {
+  const pf = normalizePriceFilter(raw);
+  return pf.min > PRICE_MIN || pf.max < PRICE_NO_LIMIT;
+}
+
+export function isPriceCustom(raw?: Partial<PriceFilterValue>): boolean {
+  return isPriceRoomsCustom(raw) || isPriceRangeActive(raw);
+}
+
+export function priceFilterCount(raw?: Partial<PriceFilterValue>): number {
+  let count = 0;
+  if (isPriceRoomsActive(raw)) count += 1;
+  if (isPriceRangeActive(raw)) count += 1;
+  return count;
+}
+
+function inPriceRange(idrAmount: number, pf: PriceFilterValue): boolean {
+  if (idrAmount < pf.min) return false;
+  if (pf.max < PRICE_NO_LIMIT && idrAmount > pf.max) return false;
+  return true;
+}
+
+const ROOM_ORDER: RoomType[] = ['quint_plus', 'quad', 'triple', 'double', 'single'];
+
+export interface EffectivePackagePricing {
+  roomType: RoomType;
+  roomLabel: string;
+  nativeAmount: number;
+  idrAmount: number;
+  isAnomalyNoQuad: boolean;
+}
+
+export function getEffectivePackagePricing(
+  pkg: Package,
+  rawPf?: Partial<PriceFilterValue>,
+): EffectivePackagePricing | null {
+  const pf = normalizePriceFilter(rawPf);
+  const isAnomalyNoQuad = pkg.roomPrices.quad === undefined;
+
+  if (pf.roomTypes.length > 0) {
+    const matching = ROOM_ORDER.filter((r) => pf.roomTypes.includes(r))
+      .map((r) => {
+        const native = pkg.roomPrices[r];
+        if (native === undefined) return null;
+        const idr = convertToIdr(native, pkg.currency);
+        if (!inPriceRange(idr, pf)) return null;
+        const meta = roomTypeOptions.find((o) => o.value === r);
+        return {
+          roomType: r,
+          roomLabel: meta?.shortLabel ?? r,
+          nativeAmount: native,
+          idrAmount: idr,
+          isAnomalyNoQuad,
+        };
+      })
+      .filter((x): x is EffectivePackagePricing => x !== null)
+      .sort((a, b) => a.idrAmount - b.idrAmount);
+
+    return matching[0] ?? null;
+  }
+
+  // Default benchmark when no Tipe Kamar filter is active:
+  // Use Quad if available; otherwise fallback to lowest standard available room (e.g. Triple on Dar Al Tawheed)
+  const defaultRoom: RoomType =
+    pkg.roomPrices.quad !== undefined
+      ? 'quad'
+      : (ROOM_ORDER.find((r) => pkg.roomPrices[r] !== undefined) ?? 'quad');
+  const native = pkg.roomPrices[defaultRoom] ?? pkg.price;
+  const idr = pkg.roomPrices[defaultRoom] !== undefined ? convertToIdr(native, pkg.currency) : pkg.price;
+  if (!inPriceRange(idr, pf)) return null;
+  const meta = roomTypeOptions.find((o) => o.value === defaultRoom);
+  return {
+    roomType: defaultRoom,
+    roomLabel: meta?.shortLabel ?? defaultRoom,
+    nativeAmount: native,
+    idrAmount: idr,
+    isAnomalyNoQuad,
+  };
+}
+
+export function hasNonUmumInclude(raw?: Partial<IncludedFilterValue>): boolean {
+  const inc = normalizeIncludedFilter(raw);
+  if (inc.items.some((k) => !UMUM_FLAT_SET.has(k))) return true;
+  if (
+    inc.perlengkapan &&
+    (inc.koperBesar === 'include' || inc.koperKabin === 'include' || inc.seragam === 'include')
+  ) {
+    return true;
+  }
+  if (
+    inc.makan &&
+    (inc.makanFullBoard === 'include' || inc.makanSpesifik === 'include')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function describeIncludedFilter(raw?: Partial<IncludedFilterValue>): string[] {
+  const inc = normalizeIncludedFilter(raw);
+  const out: string[] = [];
+
+  for (const item of includedFlatItems) {
+    if (inc.items.includes(item.key)) {
+      out.push(item.label);
+    }
+  }
+
+  if (inc.perlengkapan) {
+    const incSubs = [
+      inc.koperBesar === 'include' && 'Koper Besar',
+      inc.koperKabin === 'include' && 'Koper Kabin',
+      inc.seragam === 'include' && 'Seragam',
+    ].filter(Boolean) as string[];
+    if (incSubs.length > 0) {
+      out.push(incSubs.length === 3 ? 'Perlengkapan' : `Perlengkapan (${incSubs.join(', ')})`);
+    }
+  }
+
+  if (inc.makan) {
+    const incSubs = [
+      inc.makanFullBoard === 'include' && 'Full Board',
+      inc.makanSpesifik === 'include' && 'Spesifik',
+    ].filter(Boolean) as string[];
+    if (incSubs.length > 0) {
+      out.push(incSubs.length === 2 ? 'Makan' : `Makan (${incSubs.join(', ')})`);
+    }
+  }
+
+  for (const item of includedFlatItems) {
+    if (inc.excludedItems.includes(item.key)) {
+      out.push(`Tanpa ${item.label}`);
+    }
+  }
+
+  if (inc.perlengkapan) {
+    const excSubs = [
+      inc.koperBesar === 'exclude' && 'Koper Besar',
+      inc.koperKabin === 'exclude' && 'Koper Kabin',
+      inc.seragam === 'exclude' && 'Seragam',
+    ].filter(Boolean) as string[];
+    if (excSubs.length > 0) {
+      out.push(
+        excSubs.length === 3
+          ? 'Tanpa Perlengkapan'
+          : `Tanpa ${excSubs.join(', ')}`,
+      );
+    }
+  }
+
+  if (inc.makan) {
+    const excSubs = [
+      inc.makanFullBoard === 'exclude' && 'Full Board',
+      inc.makanSpesifik === 'exclude' && 'Makan Spesifik',
+    ].filter(Boolean) as string[];
+    if (excSubs.length > 0) {
+      out.push(
+        excSubs.length === 2
+          ? 'Tanpa Makan'
+          : `Tanpa ${excSubs.join(', ')}`,
+      );
+    }
+  }
+
+  if (inc.allowUpgrade && hasNonUmumInclude(inc)) {
+    out.push('+ Opsi Upgrade');
+  }
+
+  return out;
+}
+
+export function includedFilterCount(raw?: Partial<IncludedFilterValue>): number {
+  const inc = normalizeIncludedFilter(raw);
+  // Count distinct active criteria (excluding the '+ Opsi Upgrade' modifier suffix)
+  let count = inc.items.length + inc.excludedItems.length;
+  if (inc.perlengkapan) {
+    if (inc.koperBesar === 'include' || inc.koperKabin === 'include' || inc.seragam === 'include') {
+      count += 1;
+    }
+    if (inc.koperBesar === 'exclude' || inc.koperKabin === 'exclude' || inc.seragam === 'exclude') {
+      count += 1;
+    }
+  }
+  if (inc.makan) {
+    if (inc.makanFullBoard === 'include' || inc.makanSpesifik === 'include') count += 1;
+    if (inc.makanFullBoard === 'exclude' || inc.makanSpesifik === 'exclude') count += 1;
+  }
+  return count;
+}
+
+export function includedSegmentState(
+  raw: Partial<IncludedFilterValue> | undefined,
+  segment: IncludedSegment,
+): { hasInclude: boolean; hasExclude: boolean } {
+  const inc = normalizeIncludedFilter(raw);
+  if (segment === 'umum') {
+    return {
+      hasInclude: includedFlatItems.some((i) => i.segment === 'umum' && inc.items.includes(i.key)),
+      hasExclude: false,
+    };
+  }
+  if (segment === 'khusus') {
+    const hasInclude =
+      includedFlatItems.some((i) => i.segment === 'khusus' && inc.items.includes(i.key)) ||
+      (inc.perlengkapan &&
+        (inc.koperBesar === 'include' ||
+          inc.koperKabin === 'include' ||
+          inc.seragam === 'include')) ||
+      (inc.makan &&
+        (inc.makanFullBoard === 'include' || inc.makanSpesifik === 'include'));
+    const hasExclude =
+      includedFlatItems.some((i) => i.segment === 'khusus' && inc.excludedItems.includes(i.key)) ||
+      (inc.perlengkapan &&
+        (inc.koperBesar === 'exclude' ||
+          inc.koperKabin === 'exclude' ||
+          inc.seragam === 'exclude')) ||
+      (inc.makan &&
+        (inc.makanFullBoard === 'exclude' || inc.makanSpesifik === 'exclude'));
+    return { hasInclude, hasExclude };
+  }
+  return {
+    hasInclude: includedFlatItems.some((i) => i.segment === 'trending' && inc.items.includes(i.key)),
+    hasExclude: includedFlatItems.some(
+      (i) => i.segment === 'trending' && inc.excludedItems.includes(i.key),
+    ),
+  };
+}
+
+export function includedSegmentActive(
+  raw: Partial<IncludedFilterValue> | undefined,
+  segment: IncludedSegment,
+): boolean {
+  const st = includedSegmentState(raw, segment);
+  return st.hasInclude || st.hasExclude;
+}
+
+export function getActiveIncludedLeafKeys(raw?: Partial<IncludedFilterValue>): IncludedLeafKey[] {
+  const inc = normalizeIncludedFilter(raw);
+  const keys: IncludedLeafKey[] = [...(inc.items as IncludedFlatKey[])];
+  if (inc.perlengkapan) {
+    if (inc.koperBesar === 'include') keys.push('koper_besar');
+    if (inc.koperKabin === 'include') keys.push('koper_kabin');
+    if (inc.seragam === 'include') keys.push('seragam');
+  }
+  if (inc.makan) {
+    if (inc.makanFullBoard === 'include') keys.push('makan_full_board');
+    if (inc.makanSpesifik === 'include') keys.push('makan_spesifik');
+  }
+  return keys;
+}
+
+export interface PackageIncludedMatchBreakdown {
+  baseIncludedKeys: IncludedLeafKey[];
+  upgradeMatchedItems: { key: IncludedLeafKey; label: string; addonIdr: number }[];
+  excludedLabels: string[];
+}
+
+export function getPackageIncludedMatches(
+  raw: Partial<IncludedFilterValue> | undefined,
+  pkg: Package,
+): PackageIncludedMatchBreakdown {
+  const inc = normalizeIncludedFilter(raw);
+  const activeIncludeKeys = getActiveIncludedLeafKeys(inc);
+  const baseIncludedKeys: IncludedLeafKey[] = [];
+  const upgradeMatchedItems: { key: IncludedLeafKey; label: string; addonIdr: number }[] = [];
+
+  // Note on Makan: if both Full Board & Spesifik are 'include' and package already has one in base,
+  // don't also surface the other tier as a required upgrade badge!
+  const makanSatisfiedInBase =
+    inc.makan &&
+    ((inc.makanFullBoard === 'include' && pkg.includedKeys.includes('makan_full_board')) ||
+      (inc.makanSpesifik === 'include' && pkg.includedKeys.includes('makan_spesifik')));
+
+  for (const key of activeIncludeKeys) {
+    if (pkg.includedKeys.includes(key)) {
+      baseIncludedKeys.push(key);
+    } else if (
+      inc.allowUpgrade &&
+      !UMUM_FLAT_SET.has(key as IncludedFlatKey) &&
+      pkg.upgradeableItems?.[key] !== undefined
+    ) {
+      const isMealKey = key === 'makan_full_board' || key === 'makan_spesifik';
+      if (isMealKey && makanSatisfiedInBase) continue;
+      upgradeMatchedItems.push({
+        key,
+        label: includedLeafLabels[key],
+        addonIdr: pkg.upgradeableItems[key]!,
+      });
+    }
+  }
+
+  const excludedLabels: string[] = [];
+  for (const item of includedFlatItems) {
+    if (inc.excludedItems.includes(item.key) && !pkg.includedKeys.includes(item.key)) {
+      excludedLabels.push(`Tanpa ${item.label}`);
+    }
+  }
+  if (inc.perlengkapan) {
+    const excEquip = [
+      inc.koperBesar === 'exclude' && !pkg.includedKeys.includes('koper_besar') && 'Koper Besar',
+      inc.koperKabin === 'exclude' && !pkg.includedKeys.includes('koper_kabin') && 'Koper Kabin',
+      inc.seragam === 'exclude' && !pkg.includedKeys.includes('seragam') && 'Seragam',
+    ].filter(Boolean) as string[];
+    if (excEquip.length === 3) excludedLabels.push('Tanpa Perlengkapan');
+    else if (excEquip.length > 0) excludedLabels.push(`Tanpa ${excEquip.join(', ')}`);
+  }
+  if (inc.makan) {
+    const excMeals = [
+      inc.makanFullBoard === 'exclude' && !pkg.includedKeys.includes('makan_full_board') && 'Full Board',
+      inc.makanSpesifik === 'exclude' && !pkg.includedKeys.includes('makan_spesifik') && 'Makan Spesifik',
+    ].filter(Boolean) as string[];
+    if (excMeals.length === 2) excludedLabels.push('Tanpa Makan');
+    else if (excMeals.length > 0) excludedLabels.push(`Tanpa ${excMeals.join(', ')}`);
+  }
+
+  return { baseIncludedKeys, upgradeMatchedItems, excludedLabels };
+}
+
+function satisfiesLeafInclude(
+  pkg: Package,
+  key: IncludedLeafKey,
+  allowUpgrade: boolean,
+): boolean {
+  if (pkg.includedKeys.includes(key)) return true;
+  if (allowUpgrade && !UMUM_FLAT_SET.has(key as IncludedFlatKey)) {
+    return pkg.upgradeableItems?.[key] !== undefined;
+  }
+  return false;
+}
+
+function matchIncluded(raw: Partial<IncludedFilterValue> | undefined, pkg: Package): boolean {
+  const inc = normalizeIncludedFilter(raw);
+
+  // 1. Flat ✓ Wajib Termasuk items
+  for (const key of inc.items) {
+    if (!satisfiesLeafInclude(pkg, key, inc.allowUpgrade)) return false;
+  }
+
+  // 2. Flat ✕ Tanpa items (must NOT be baked into base price)
+  for (const key of inc.excludedItems) {
+    if (pkg.includedKeys.includes(key)) return false;
+  }
+
+  // 3. Perlengkapan (AND across included items; AND across excluded items)
+  if (inc.perlengkapan) {
+    const equipPairs: [IncludedTriState, IncludedLeafKey][] = [
+      [inc.koperBesar, 'koper_besar'],
+      [inc.koperKabin, 'koper_kabin'],
+      [inc.seragam, 'seragam'],
+    ];
+    for (const [state, key] of equipPairs) {
+      if (state === 'include' && !satisfiesLeafInclude(pkg, key, inc.allowUpgrade)) return false;
+      if (state === 'exclude' && pkg.includedKeys.includes(key)) return false;
+    }
+  }
+
+  // 4. Makan (OR across included meal tiers; AND across excluded meal tiers)
+  if (inc.makan) {
+    const includedMeals: IncludedLeafKey[] = [];
+    if (inc.makanFullBoard === 'include') includedMeals.push('makan_full_board');
+    if (inc.makanSpesifik === 'include') includedMeals.push('makan_spesifik');
+    if (
+      includedMeals.length > 0 &&
+      !includedMeals.some((k) => satisfiesLeafInclude(pkg, k, inc.allowUpgrade))
+    ) {
+      return false;
+    }
+
+    if (inc.makanFullBoard === 'exclude' && pkg.includedKeys.includes('makan_full_board')) {
+      return false;
+    }
+    if (inc.makanSpesifik === 'exclude' && pkg.includedKeys.includes('makan_spesifik')) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function isTokohRoleFilterActive(raw?: Partial<TokohFilterValue>): boolean {
+  const tf = normalizeTokohFilter(raw);
+  return tf.mendampingi || (tf.afiliasi && (tf.pemilik || tf.ambasador));
+}
+
+export function tokohEntryMatchesRole(
+  entry: PackageTokohEntry,
+  raw?: Partial<TokohFilterValue>,
+): boolean {
+  const tf = normalizeTokohFilter(raw);
+  if (!isTokohRoleFilterActive(tf)) return true;
+  if (tf.mendampingi && entry.mendampingi) return true;
+  if (tf.afiliasi) {
+    if (tf.pemilik && entry.afiliasi === 'pemilik') return true;
+    if (tf.ambasador && entry.afiliasi === 'ambasador') return true;
+  }
+  return false;
+}
+
+export function getTokohCatalogStats(tokohId: string, packages: Package[] = allPackages) {
+  const entries = packages.flatMap((p) => p.tokoh.filter((t) => t.tokohId === tokohId));
+  const mendampingiCount = entries.filter((e) => e.mendampingi).length;
+  const hasPemilik = entries.some((e) => e.afiliasi === 'pemilik');
+  const hasAmbasador = entries.some((e) => e.afiliasi === 'ambasador');
+
+  const pemilikTravels = travelBrands
+    .filter((b) => b.affiliations?.some((a) => a.tokohId === tokohId && a.afiliasi === 'pemilik'))
+    .map((b) => b.name);
+  const ambasadorTravels = travelBrands
+    .filter((b) => b.affiliations?.some((a) => a.tokohId === tokohId && a.afiliasi === 'ambasador'))
+    .map((b) => b.name);
+
+  const parts: string[] = [];
+  if (pemilikTravels.length > 0) parts.push(`Pemilik ${pemilikTravels.join(', ')}`);
+  if (ambasadorTravels.length > 0) parts.push(`Ambasador ${ambasadorTravels.join(', ')}`);
+  if (mendampingiCount > 0) {
+    parts.push(`Mendampingi ${mendampingiCount} jadwal`);
+  }
+
+  return {
+    mendampingiCount,
+    hasPemilik,
+    hasAmbasador,
+    summary: parts.join(' · '),
+  };
+}
+
+export function evaluateTokohCompatibility(
+  tokohId: string,
+  raw?: Partial<TokohFilterValue>,
+  packages: Package[] = allPackages,
+): {
+  unlocked: boolean;
+  reason?: string;
+  unlockPrompt?: string;
+  applyUnlock?: (current: TokohFilterValue) => TokohFilterValue;
+} {
+  const tf = normalizeTokohFilter(raw);
+  if (!isTokohRoleFilterActive(tf)) return { unlocked: true };
+
+  const entries = packages.flatMap((p) => p.tokoh.filter((t) => t.tokohId === tokohId));
+  if (entries.some((e) => tokohEntryMatchesRole(e, tf))) {
+    return { unlocked: true };
+  }
+
+  const hasPemilik = entries.some((e) => e.afiliasi === 'pemilik');
+  const hasAmbasador = entries.some((e) => e.afiliasi === 'ambasador');
+
+  if (tf.mendampingi && !tf.afiliasi) {
+    const roleLabel = hasPemilik ? 'Pemilik' : 'Ambasador';
+    return {
+      unlocked: false,
+      reason: `Belum ada jadwal Mendampingi (terdaftar sebagai ${roleLabel})`,
+      unlockPrompt: `Aktifkan peran Afiliasi (${roleLabel}) agar tokoh ini dapat dipilih`,
+      applyUnlock: (cur) => ({
+        ...cur,
+        afiliasi: true,
+        pemilik: hasPemilik ? true : cur.afiliasi ? cur.pemilik : false,
+        ambasador: !hasPemilik && hasAmbasador ? true : cur.afiliasi ? cur.ambasador : false,
+        tokohIds: cur.tokohIds.includes(tokohId) ? cur.tokohIds : [...cur.tokohIds, tokohId],
+      }),
+    };
+  }
+
+  if (hasPemilik && (!tf.afiliasi || !tf.pemilik)) {
+    return {
+      unlocked: false,
+      reason: 'Hanya terdaftar sebagai Pemilik',
+      unlockPrompt: 'Aktifkan sub-peran Pemilik untuk memilih tokoh ini',
+      applyUnlock: (cur) => ({
+        ...cur,
+        afiliasi: true,
+        pemilik: true,
+        ambasador: cur.afiliasi ? cur.ambasador : false,
+        tokohIds: cur.tokohIds.includes(tokohId) ? cur.tokohIds : [...cur.tokohIds, tokohId],
+      }),
+    };
+  }
+
+  return {
+    unlocked: false,
+    reason: 'Terdaftar sebagai Ambasador (bukan Pemilik)',
+    unlockPrompt: 'Aktifkan sub-peran Ambasador untuk memilih tokoh ini',
+    applyUnlock: (cur) => ({
+      ...cur,
+      afiliasi: true,
+      pemilik: cur.afiliasi ? cur.pemilik : false,
+      ambasador: true,
+      tokohIds: cur.tokohIds.includes(tokohId) ? cur.tokohIds : [...cur.tokohIds, tokohId],
+    }),
+  };
+}
+
+export function getActiveTokohIds(
+  raw?: Partial<TokohFilterValue>,
+  packages: Package[] = allPackages,
+): string[] {
+  const tf = normalizeTokohFilter(raw);
+  return tf.tokohIds.filter((id) => evaluateTokohCompatibility(id, tf, packages).unlocked);
+}
+
+export function describeTokohRoles(raw?: Partial<TokohFilterValue>): string[] {
+  const tf = normalizeTokohFilter(raw);
+  const roles: string[] = [];
+  if (tf.mendampingi) roles.push('Mendampingi');
+  if (tf.afiliasi) {
+    if (tf.pemilik && tf.ambasador) roles.push('Afiliasi');
+    else if (tf.pemilik) roles.push('Pemilik');
+    else if (tf.ambasador) roles.push('Ambasador');
+  }
+  return roles;
+}
+
+export function describeTokohFilter(
+  raw?: Partial<TokohFilterValue>,
+  packages: Package[] = allPackages,
+): string[] {
+  const tf = normalizeTokohFilter(raw);
+  const activeIds = getActiveTokohIds(tf, packages);
+  const names = activeIds.map(
+    (id) => tokohCatalog.find((t) => t.id === id)?.name ?? id,
+  );
+  const roles = describeTokohRoles(tf);
+  const parts: string[] = [];
+  if (names.length > 0) {
+    parts.push(names.length > 2 ? `${names.length} tokoh` : names.join(', '));
+  }
+  if (roles.length > 0) {
+    parts.push(roles.join(' + '));
+  }
+  return parts;
+}
+
+export function isTokohFilterActive(
+  raw?: Partial<TokohFilterValue>,
+  packages: Package[] = allPackages,
+): boolean {
+  return describeTokohFilter(raw, packages).length > 0;
+}
+
+export function travelTokohCount(
+  filters: Pick<Filters, 'travelBrands' | 'tokoh'>,
+  packages: Package[] = allPackages,
+): number {
+  const activeTokoh = getActiveTokohIds(filters.tokoh, packages).length;
+  const roleCount = describeTokohRoles(filters.tokoh).length > 0 ? 1 : 0;
+  return filters.travelBrands.length + activeTokoh + (activeTokoh === 0 ? roleCount : 0);
+}
+
+function matchTokoh(raw: Partial<TokohFilterValue> | undefined, pkg: Package): boolean {
+  const tf = normalizeTokohFilter(raw);
+  const activeIds = getActiveTokohIds(tf);
+  const roleActive = isTokohRoleFilterActive(tf);
+
+  if (activeIds.length === 0 && !roleActive) return true;
+  if (pkg.tokoh.length === 0) return false;
+
+  if (activeIds.length > 0) {
+    return pkg.tokoh.some(
+      (entry) => activeIds.includes(entry.tokohId) && tokohEntryMatchesRole(entry, tf),
+    );
+  }
+
+  return pkg.tokoh.some((entry) => tokohEntryMatchesRole(entry, tf));
+}
+
+export function hasPremiumCabinSelected(raw?: Partial<CabinFilterValue>): boolean {
+  const cf = normalizeCabinFilter(raw);
+  return cf.classes.some((c) => c !== 'economy');
+}
+
+export function isCabinCustom(raw?: Partial<CabinFilterValue>): boolean {
+  const cf = normalizeCabinFilter(raw);
+  return !(cf.classes.length === 1 && cf.classes[0] === 'economy');
+}
+
+export function describeCabinFilter(raw?: Partial<CabinFilterValue>): string[] {
+  const cf = normalizeCabinFilter(raw);
+  if (!isCabinCustom(cf)) return [];
+  const parts: string[] = [
+    cf.classes
+      .map((c) => cabinClassOptions.find((o) => o.value === c)?.shortLabel ?? c)
+      .join(', '),
+  ];
+  if (hasPremiumCabinSelected(cf)) {
+    if (cf.fullIntl && !cf.partialIntl) parts.push('Full Intl PP');
+    else if (!cf.fullIntl && cf.partialIntl) parts.push('Sebagian Rute');
+    if (cf.allowUpgrade) parts.push('+ Opsi Upgrade');
+  }
+  return parts;
+}
+
+export function airlineCabinCount(filters: Pick<Filters, 'aircrafts' | 'cabin'>): number {
+  const activeAirlinesCount = filters.aircrafts.length;
+  const cabinActiveCount = isCabinCustom(filters.cabin) ? 1 : 0;
+  return activeAirlinesCount + cabinActiveCount;
+}
+
+function cabinCoverageAllowed(cov: CabinCoverage, cf: CabinFilterValue): boolean {
+  return cov === 'full_intl' ? cf.fullIntl : cf.partialIntl;
+}
+
+export function matchCabin(raw: Partial<CabinFilterValue> | undefined, pkg: Package): boolean {
+  const cf = normalizeCabinFilter(raw);
+
+  return cf.classes.some((cls) => {
+    if (cls === 'economy') {
+      return pkg.cabin.baseClass === 'economy';
+    }
+    if (
+      pkg.cabin.baseClass === cls &&
+      cabinCoverageAllowed(pkg.cabin.baseCoverage ?? 'full_intl', cf)
+    ) {
+      return true;
+    }
+    if (cf.allowUpgrade) {
+      return (pkg.cabin.upgrades ?? []).some(
+        (u) => u.cabinClass === cls && cabinCoverageAllowed(u.coverage, cf),
+      );
+    }
+    return false;
+  });
+}
+
+export interface PackageCabinCardBadge {
+  kind: 'base_premium' | 'upgrade_match';
+  label: string;
+  coverageLabel: string;
+  addonIdr?: number;
+  note?: string;
+}
+
+export function getPackageCabinBadges(
+  raw: Partial<CabinFilterValue> | undefined,
+  pkg: Package,
+): PackageCabinCardBadge[] {
+  const cf = normalizeCabinFilter(raw);
+  const badges: PackageCabinCardBadge[] = [];
+
+  if (pkg.cabin.baseClass !== 'economy') {
+    const meta = cabinClassOptions.find((o) => o.value === pkg.cabin.baseClass);
+    const cov = pkg.cabin.baseCoverage ?? 'full_intl';
+    badges.push({
+      kind: 'base_premium',
+      label: meta?.label ?? pkg.cabin.baseClass,
+      coverageLabel: cabinCoverageLabels[cov],
+      note: pkg.cabin.baseCoverageNote,
+    });
+  }
+
+  if (cf.allowUpgrade && hasPremiumCabinSelected(cf)) {
+    const matchedUpgrades = (pkg.cabin.upgrades ?? []).filter(
+      (u: PackageCabinUpgrade) =>
+        cf.classes.includes(u.cabinClass) && cabinCoverageAllowed(u.coverage, cf),
+    );
+    for (const u of matchedUpgrades) {
+      const meta = cabinClassOptions.find((o) => o.value === u.cabinClass);
+      badges.push({
+        kind: 'upgrade_match',
+        label: meta?.label ?? u.cabinClass,
+        coverageLabel: cabinCoverageLabels[u.coverage],
+        addonIdr: u.addonIdr,
+        note: u.note,
+      });
+    }
+  }
+
+  return badges;
 }
 
 export function filterPackages(filters: Filters, packages: Package[]): Package[] {
@@ -182,19 +1051,28 @@ export function filterPackages(filters: Filters, packages: Package[]): Package[]
     }
     if (transitAllowed && !transitAllowed.includes(pkg.transitType)) return false;
     if (activeAirlines.length > 0 && !activeAirlines.includes(pkg.aircraft)) return false;
+    if (!matchCabin(filters.cabin, pkg)) return false;
     if (filters.travelBrands.length > 0 && !filters.travelBrands.includes(pkg.travelBrand)) return false;
-    if (!matchHotel(filters.makkahHotel, pkg.makkahHotel)) return false;
-    if (!matchHotel(filters.madinahHotel, pkg.madinahHotel)) return false;
+    if (!matchTokoh(filters.tokoh, pkg)) return false;
+    if (!matchHotel(filters.makkahHotel, pkg.makkahHotel, makkahHotels)) return false;
+    if (!matchHotel(filters.madinahHotel, pkg.madinahHotel, madinahHotels)) return false;
+    if (!getEffectivePackagePricing(pkg, filters.price)) return false;
+    if (!matchIncluded(filters.included, pkg)) return false;
     return true;
   });
 }
 
-export function sortPackages(list: Package[], sortBy: SortKey): Package[] {
+export function sortPackages(
+  list: Package[],
+  sortBy: SortKey,
+  priceFilter?: Partial<PriceFilterValue>,
+): Package[] {
+  const effectiveIdr = (p: Package) => getEffectivePackagePricing(p, priceFilter)?.idrAmount ?? p.price;
   switch (sortBy) {
     case 'price-asc':
-      return [...list].sort((a, b) => a.price - b.price);
+      return [...list].sort((a, b) => effectiveIdr(a) - effectiveIdr(b));
     case 'price-desc':
-      return [...list].sort((a, b) => b.price - a.price);
+      return [...list].sort((a, b) => effectiveIdr(b) - effectiveIdr(a));
     case 'rating':
       return [...list].sort((a, b) => b.rating - a.rating);
     case 'days':
@@ -276,13 +1154,26 @@ function hotelChip(
   key: 'makkahHotel' | 'madinahHotel',
   label: string,
   h: HotelFilterValue,
+  catalogHotels: HotelInfo[],
 ): ActiveChip | null {
-  if (!hotelFilterActive(h)) return null;
-  let value = '';
-  if (h.mode === 'stars') value = h.stars.map((s) => (s === 'Apartemen' ? 'Apartemen' : `${s}★`)).join(', ');
-  if (h.mode === 'distance') value = `${h.distanceMin}–${h.distanceMax} m`;
-  if (h.mode === 'name') value = h.names.length > 2 ? `${h.names.length} hotel` : h.names.join(', ');
-  return { id: key, label, value, clear: (f) => ({ ...f, [key]: defaultHotel() }) };
+  const parts: string[] = [];
+  if (isHotelStarsActive(h)) {
+    parts.push(sortStars(h.stars).map(formatStarLabel).join(', '));
+  }
+  if (isHotelDistanceActive(h)) {
+    parts.push(formatDistanceRange(h.distanceMin, h.distanceMax));
+  }
+  const activeNames = getActiveHotelNames(h, catalogHotels);
+  if (activeNames.length > 0) {
+    parts.push(activeNames.length > 2 ? `${activeNames.length} hotel` : activeNames.join(', '));
+  }
+  if (parts.length === 0) return null;
+  return {
+    id: key,
+    label,
+    value: parts.join(' · '),
+    clear: (f) => ({ ...f, [key]: { ...defaultHotel(), mode: f[key].mode } }),
+  };
 }
 
 export function getActiveChips(filters: Filters, lookup: { airport: (c: string) => string }): ActiveChip[] {
@@ -350,6 +1241,18 @@ export function getActiveChips(filters: Filters, lookup: { airport: (c: string) 
       clear: (f) => ({ ...f, aircrafts: [] }),
     });
   }
+  const cabinDesc = describeCabinFilter(filters.cabin);
+  if (cabinDesc.length > 0) {
+    chips.push({
+      id: 'cabin',
+      label: 'Kelas Kabin',
+      value: cabinDesc.join(' · '),
+      clear: (f) => ({
+        ...f,
+        cabin: { ...defaultCabinFilter(), mode: normalizeCabinFilter(f.cabin).mode },
+      }),
+    });
+  }
   if (filters.travelBrands.length) {
     chips.push({
       id: 'travel',
@@ -358,9 +1261,59 @@ export function getActiveChips(filters: Filters, lookup: { airport: (c: string) 
       clear: (f) => ({ ...f, travelBrands: [] }),
     });
   }
-  const mk = hotelChip('makkahHotel', 'Hotel Makkah', filters.makkahHotel);
-  const md = hotelChip('madinahHotel', 'Hotel Madinah', filters.madinahHotel);
+  const tokohDesc = describeTokohFilter(filters.tokoh);
+  if (tokohDesc.length > 0) {
+    chips.push({
+      id: 'tokoh',
+      label: 'Tokoh',
+      value: tokohDesc.join(' · '),
+      clear: (f) => ({
+        ...f,
+        tokoh: { ...defaultTokohFilter(), mode: normalizeTokohFilter(f.tokoh).mode },
+      }),
+    });
+  }
+  const mk = hotelChip('makkahHotel', 'Hotel Makkah', filters.makkahHotel, makkahHotels);
+  const md = hotelChip('madinahHotel', 'Hotel Madinah', filters.madinahHotel, madinahHotels);
   if (mk) chips.push(mk);
   if (md) chips.push(md);
+
+  const pf = normalizePriceFilter(filters.price);
+  if (isPriceCustom(pf)) {
+    const priceParts: string[] = [];
+    if (isPriceRoomsCustom(pf)) {
+      priceParts.push(
+        pf.roomTypes
+          .map((r) => roomTypeOptions.find((o) => o.value === r)?.shortLabel ?? r)
+          .join(', '),
+      );
+    }
+    if (isPriceRangeActive(pf)) {
+      priceParts.push(`${formatJuta(pf.min)} – ${formatJuta(pf.max)}`);
+    }
+    chips.push({
+      id: 'price',
+      label: 'Harga',
+      value: priceParts.join(' · '),
+      clear: (f) => ({
+        ...f,
+        price: { ...defaultPriceFilter(), mode: normalizePriceFilter(f.price).mode },
+      }),
+    });
+  }
+
+  const incDesc = describeIncludedFilter(filters.included);
+  if (incDesc.length > 0) {
+    chips.push({
+      id: 'included',
+      label: 'Harga Termasuk',
+      value: incDesc.length > 2 ? `${incDesc.length} komponen` : incDesc.join(', '),
+      clear: (f) => ({
+        ...f,
+        included: { ...defaultIncludedFilter(), mode: normalizeIncludedFilter(f.included).mode },
+      }),
+    });
+  }
+
   return chips;
 }

@@ -11,6 +11,14 @@ const __dirname = path.dirname(__filename);
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), viteSingleFile()],
+  server: {
+    host: "0.0.0.0",
+    allowedHosts: true,
+    watch: {
+      usePolling: true,
+      interval: 300,
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

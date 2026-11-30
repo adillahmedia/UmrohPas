@@ -1,6 +1,28 @@
-import { ALL_FLIGHT_CATEGORIES, airlines, airports, flightCategoryLabels } from '../data/constants';
-import type { Airline, Filters, FlightCategory, FlightTypes, TransitType } from '../types';
-import { normalizeFlightTypes } from './filters';
+import {
+  ALL_FLIGHT_CATEGORIES,
+  DISTANCE_CAP,
+  DISTANCE_MAX,
+  DISTANCE_MIN,
+  DISTANCE_NO_LIMIT,
+  DISTANCE_STOPS,
+  airlines,
+  airports,
+  cabinClassOptions,
+  flightCategoryLabels,
+} from '../data/constants';
+import type {
+  Airline,
+  CabinClass,
+  CabinFilterValue,
+  Filters,
+  FlightCategory,
+  FlightTypes,
+  HotelFilterValue,
+  HotelInfo,
+  TransitType,
+} from '../types';
+import { normalizeCabinFilter, normalizeFlightTypes } from './filters';
+import { formatDistanceRange } from './format';
 
 export function formatIndonesianList(items: string[], conjunction: 'dan' | 'atau' = 'dan'): string {
   if (items.length === 0) return '';
@@ -126,6 +148,7 @@ function formatAirportPreview(codes: string[], max = 3): string {
  */
 export function evaluateAirlineCompatibility(airline: Airline, filters: Filters): AirlineCompatibility {
   const effectiveCats = getEffectiveFlightCategories(filters.flightTypes);
+  const cf = normalizeCabinFilter(filters.cabin);
   const selectedAirportObjs = filters.airports
     .map((code) => airports.find((a) => a.code === code))
     .filter((a): a is NonNullable<typeof a> => Boolean(a));
@@ -134,6 +157,7 @@ export function evaluateAirlineCompatibility(airline: Airline, filters: Filters)
   const matchesAirport =
     selectedAirportObjs.length === 0 ||
     selectedAirportObjs.some((a) => airline.airportCodes.includes(a.code));
+  const matchesCabin = airline.cabinClasses.some((c) => cf.classes.includes(c));
 
   const hasFeasiblePair =
     selectedAirportObjs.length === 0
@@ -144,12 +168,49 @@ export function evaluateAirlineCompatibility(airline: Airline, filters: Filters)
             effectiveCats.some((c) => airline.flightCategories.includes(c) && a.flightCategories.includes(c)),
         );
 
-  if (hasFeasiblePair) {
+  if (hasFeasiblePair && matchesCabin) {
     return { unlocked: true };
   }
 
+  const cabinLabel = (c: CabinClass) => cabinClassOptions.find((o) => o.value === c)?.label ?? c;
+  const preferredCabin: CabinClass = airline.cabinClasses[airline.cabinClasses.length - 1] ?? 'economy';
+
   const ensureAirlineSelected = (f: Filters): string[] =>
     f.aircrafts.includes(airline.name) ? f.aircrafts : [...f.aircrafts, airline.name];
+
+  const ensureCabinCompatible = (f: Filters, targetClass: CabinClass = preferredCabin): CabinFilterValue => {
+    const cur = normalizeCabinFilter(f.cabin);
+    if (airline.cabinClasses.some((c) => cur.classes.includes(c))) return cur;
+    return {
+      ...cur,
+      classes: [...cur.classes, targetClass],
+    };
+  };
+
+  // Case 0: Airport & Tipe Penerbangan match, locked solely because of Kelas Kabin
+  if (hasFeasiblePair && !matchesCabin) {
+    const supportedOrdered = [...airline.cabinClasses].reverse();
+    const supportedText = formatIndonesianList(
+      airline.cabinClasses.map((c) => cabinLabel(c)),
+      'atau',
+    );
+    return {
+      unlocked: false,
+      reason: `Hanya melayani kelas ${supportedText}`,
+      unlockPrompt: `Aktifkan Kelas Kabin untuk ${airline.name}:`,
+      unlockChoices: supportedOrdered.map((cls) => ({
+        label: `+ ${cabinLabel(cls)}`,
+        apply: (f) => ({
+          ...f,
+          cabin: ensureCabinCompatible(f, cls),
+          aircrafts: ensureAirlineSelected(f),
+        }),
+      })),
+    };
+  }
+
+  const cabinSuffix = !matchesCabin ? ` · Kabin: ${cabinLabel(preferredCabin)}` : '';
+  const cabinChoiceSuffix = !matchesCabin ? ` & ${cabinLabel(preferredCabin)}` : '';
 
   // Case 1: Airport matches (or none chosen yet), locked because of Tipe Penerbangan
   if (matchesAirport) {
@@ -171,13 +232,14 @@ export function evaluateAirlineCompatibility(airline: Airline, filters: Filters)
 
     return {
       unlocked: false,
-      reason: `${airportPrefix}${formattedCats}`,
+      reason: `${airportPrefix}${formattedCats}${cabinSuffix}`,
       unlockPrompt: `Aktifkan Tipe Penerbangan untuk ${airline.name}:`,
       unlockChoices: targetCats.map((cat) => ({
-        label: `+ ${flightCategoryLabels[cat]}`,
+        label: `+ ${flightCategoryLabels[cat]}${cabinChoiceSuffix}`,
         apply: (f) => ({
           ...f,
           flightTypes: enableFlightCategories(f.flightTypes, [cat]),
+          cabin: ensureCabinCompatible(f),
           aircrafts: ensureAirlineSelected(f),
         }),
       })),
@@ -200,13 +262,14 @@ export function evaluateAirlineCompatibility(airline: Airline, filters: Filters)
 
     return {
       unlocked: false,
-      reason: `Tidak tersedia dari ${filters.airports.join(', ')} · Tersedia: ${preview}`,
+      reason: `Tidak tersedia dari ${filters.airports.join(', ')} · Tersedia: ${preview}${cabinSuffix}`,
       unlockPrompt: `Tambahkan bandara keberangkatan untuk ${airline.name}:`,
       unlockChoices: candidateAirports.slice(0, 3).map((a) => ({
-        label: `+ ${a.city} (${a.code})`,
+        label: `+ ${a.city} (${a.code})${cabinChoiceSuffix}`,
         apply: (f) => ({
           ...f,
           airports: f.airports.includes(a.code) ? f.airports : [...f.airports, a.code],
+          cabin: ensureCabinCompatible(f),
           aircrafts: ensureAirlineSelected(f),
         }),
       })),
@@ -225,14 +288,15 @@ export function evaluateAirlineCompatibility(airline: Airline, filters: Filters)
 
   return {
     unlocked: false,
-    reason: `Khusus ${formatIndonesianList(catLabels, 'atau')} · Bandara: ${preview}`,
+    reason: `Khusus ${formatIndonesianList(catLabels, 'atau')} · Bandara: ${preview}${cabinSuffix}`,
     unlockPrompt: `Aktifkan ${flightCategoryLabels[primaryCat]} & tambah bandara:`,
     unlockChoices: candidateAirports.slice(0, 2).map((a) => ({
-      label: `+ ${flightCategoryLabels[primaryCat]} & ${a.code}`,
+      label: `+ ${flightCategoryLabels[primaryCat]} & ${a.code}${cabinChoiceSuffix}`,
       apply: (f) => ({
         ...f,
         airports: f.airports.includes(a.code) ? f.airports : [...f.airports, a.code],
         flightTypes: enableFlightCategories(f.flightTypes, [primaryCat]),
+        cabin: ensureCabinCompatible(f),
         aircrafts: ensureAirlineSelected(f),
       }),
     })),
@@ -252,3 +316,174 @@ export function getActiveAirlines(filters: Filters): string[] {
     return evaluateAirlineCompatibility(airline, filters).unlocked;
   });
 }
+
+export function formatStarLabel(star: string): string {
+  return star === 'Apartemen' ? 'Apartemen' : `${star}★`;
+}
+
+export function sortStars(stars: string[]): string[] {
+  return [...stars].sort((a, b) => {
+    if (a === 'Apartemen') return 1;
+    if (b === 'Apartemen') return -1;
+    return Number(a) - Number(b);
+  });
+}
+
+export function isHotelStarsActive(filter: HotelFilterValue): boolean {
+  return filter.stars.length > 0;
+}
+
+export function isHotelDistanceActive(filter: HotelFilterValue): boolean {
+  return filter.distanceMin > DISTANCE_MIN || filter.distanceMax < DISTANCE_MAX;
+}
+
+export function inHotelDistanceRange(distance: number, filter: HotelFilterValue): boolean {
+  const effectiveMin = filter.distanceMin >= DISTANCE_NO_LIMIT ? DISTANCE_CAP : filter.distanceMin;
+  if (distance < effectiveMin) return false;
+  if (filter.distanceMax < DISTANCE_NO_LIMIT && distance > filter.distanceMax) return false;
+  return true;
+}
+
+export function describeHotelPrerequisites(filter: HotelFilterValue): string[] {
+  const parts: string[] = [];
+  if (isHotelStarsActive(filter)) {
+    parts.push(`Bintang ${sortStars(filter.stars).map(formatStarLabel).join(', ')}`);
+  }
+  if (isHotelDistanceActive(filter)) {
+    parts.push(`Jarak ${formatDistanceRange(filter.distanceMin, filter.distanceMax)}`);
+  }
+  return parts;
+}
+
+export interface HotelUnlockChoice {
+  label: string;
+  apply: (current: HotelFilterValue) => HotelFilterValue;
+}
+
+export interface HotelCompatibility {
+  unlocked: boolean;
+  reason?: string;
+  unlockPrompt?: string;
+  unlockChoices?: HotelUnlockChoice[];
+}
+
+function floorDistanceStop(v: number): number {
+  const bounded = Math.min(v, DISTANCE_CAP);
+  let result = DISTANCE_STOPS[0];
+  for (const s of DISTANCE_STOPS) {
+    if (s <= bounded) result = s;
+    else break;
+  }
+  return result;
+}
+
+function ceilDistanceStop(v: number): number {
+  if (v > DISTANCE_CAP) return DISTANCE_NO_LIMIT;
+  for (const s of DISTANCE_STOPS) {
+    if (s >= v) return s;
+  }
+  return DISTANCE_NO_LIMIT;
+}
+
+/**
+ * Pure one-way dependency: sub-menu "Nama" adapts to pre-requisites set in
+ * sub-menus "Bintang" and "Jarak" ("Bintang" and "Jarak" remain independent).
+ */
+export function evaluateHotelCompatibility(
+  hotel: HotelInfo,
+  filter: HotelFilterValue,
+): HotelCompatibility {
+  const starsActive = isHotelStarsActive(filter);
+  const distanceActive = isHotelDistanceActive(filter);
+
+  const matchesStars = !starsActive || filter.stars.includes(hotel.stars);
+  const matchesDistance = !distanceActive || inHotelDistanceRange(hotel.distance, filter);
+
+  if (matchesStars && matchesDistance) {
+    return { unlocked: true };
+  }
+
+  const hotelMeta = `${formatStarLabel(hotel.stars)} · ${hotel.distance} m`;
+  const allowedStarsText = sortStars(filter.stars).map(formatStarLabel).join(', ');
+  const allowedDistanceText = formatDistanceRange(filter.distanceMin, filter.distanceMax);
+
+  const ensureHotelSelected = (names: string[]): string[] =>
+    names.includes(hotel.name) ? names : [...names, hotel.name];
+
+  const expandedMin = Math.min(filter.distanceMin, floorDistanceStop(hotel.distance));
+  const expandedMax = Math.max(filter.distanceMax, ceilDistanceStop(hotel.distance));
+  const expandedDistanceText = formatDistanceRange(expandedMin, expandedMax);
+
+  // Locked ONLY by Bintang prerequisite
+  if (!matchesStars && matchesDistance) {
+    return {
+      unlocked: false,
+      reason: `${hotelMeta} · Di luar Bintang (${allowedStarsText})`,
+      unlockPrompt: `Sesuaikan prasyarat Bintang untuk ${hotel.name}:`,
+      unlockChoices: [
+        {
+          label: `+ Tambahkan ${formatStarLabel(hotel.stars)}`,
+          apply: (h) => ({
+            ...h,
+            stars: h.stars.includes(hotel.stars) ? h.stars : [...h.stars, hotel.stars],
+            names: ensureHotelSelected(h.names),
+          }),
+        },
+      ],
+    };
+  }
+
+  // Locked ONLY by Jarak prerequisite
+  if (matchesStars && !matchesDistance) {
+    return {
+      unlocked: false,
+      reason: `${hotelMeta} · Di luar Jarak (${allowedDistanceText})`,
+      unlockPrompt: `Sesuaikan prasyarat Jarak untuk ${hotel.name}:`,
+      unlockChoices: [
+        {
+          label: `+ Perluas Jarak ke ${expandedDistanceText}`,
+          apply: (h) => ({
+            ...h,
+            distanceMin: expandedMin,
+            distanceMax: expandedMax,
+            names: ensureHotelSelected(h.names),
+          }),
+        },
+      ],
+    };
+  }
+
+  // Locked by BOTH Bintang and Jarak prerequisites
+  return {
+    unlocked: false,
+    reason: `${hotelMeta} · Di luar Bintang (${allowedStarsText}) & Jarak (${allowedDistanceText})`,
+    unlockPrompt: `Sesuaikan prasyarat Bintang & Jarak untuk ${hotel.name}:`,
+    unlockChoices: [
+      {
+        label: `+ ${formatStarLabel(hotel.stars)} & Jarak ${expandedDistanceText}`,
+        apply: (h) => ({
+          ...h,
+          stars: h.stars.includes(hotel.stars) ? h.stars : [...h.stars, hotel.stars],
+          distanceMin: expandedMin,
+          distanceMax: expandedMax,
+          names: ensureHotelSelected(h.names),
+        }),
+      },
+    ],
+  };
+}
+
+/**
+ * Returns only the selected hotel names that currently satisfy the active
+ * "Bintang" and "Jarak" prerequisites. Locked selections remain stored as
+ * Gray Shadow-Checks (`Tersimpan`) in `filter.names`.
+ */
+export function getActiveHotelNames(filter: HotelFilterValue, hotels: HotelInfo[]): string[] {
+  if (filter.names.length === 0) return [];
+  return filter.names.filter((name) => {
+    const hotel = hotels.find((h) => h.name === name);
+    if (!hotel) return true;
+    return evaluateHotelCompatibility(hotel, filter).unlocked;
+  });
+}
+

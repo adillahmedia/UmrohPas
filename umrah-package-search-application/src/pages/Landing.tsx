@@ -122,7 +122,7 @@ export function Landing({ filters, onChange, onSearch }: Props) {
       </section>
 
       <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        © 2026 Umrohin · Data paket bersifat contoh untuk demonstrasi.
+        © 2026 UmrohPas · Data paket bersifat contoh untuk demonstrasi.
       </footer>
     </div>
   );

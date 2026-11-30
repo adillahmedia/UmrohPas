@@ -127,7 +127,7 @@ export function SaudiRouteSelector({ value, onChange }: Props) {
         )}
       >
         <span className={cn('truncate', count ? 'font-medium text-slate-900' : 'text-slate-500')}>
-          {count ? `${count} dipilih` : 'Pilih rute'}
+          {allSelected ? 'Semua rute dipilih' : count ? `${count} dipilih` : 'Pilih rute'}
         </span>
         <span className="flex items-center gap-2">
           {count > 0 && (
@@ -233,7 +233,7 @@ export function SaudiRouteSelector({ value, onChange }: Props) {
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" /> Pilih minimal satu opsi
               </span>
             ) : (
-              <span className="text-slate-500">{count} dipilih</span>
+              <span className="text-slate-500">{allSelected ? 'Semua rute dipilih' : `${count} dipilih`}</span>
             )}
             <div className="flex gap-3">
               {!allSelected && (
@@ -272,7 +272,7 @@ export function SaudiRouteSelector({ value, onChange }: Props) {
         </p>
       )}
 
-      {chips.length > 0 && (
+      {!allSelected && chips.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {chips.map((c) => (
             <span

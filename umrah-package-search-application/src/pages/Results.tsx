@@ -51,7 +51,10 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selected, setSelected] = useState<Package | null>(null);
 
-  const results = useMemo(() => sortPackages(filterPackages(filters, allPackages), sortBy), [filters, sortBy]);
+  const results = useMemo(
+    () => sortPackages(filterPackages(filters, allPackages), sortBy, filters.price),
+    [filters, sortBy],
+  );
 
   const chips = useMemo(
     () =>
@@ -171,7 +174,14 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
           ) : (
             <div className="space-y-4">
               {results.map((p) => (
-                <PackageCard key={p.id} pkg={p} onDetail={setSelected} />
+                <PackageCard
+                  key={p.id}
+                  pkg={p}
+                  onDetail={setSelected}
+                  priceFilter={filters.price}
+                  includedFilter={filters.included}
+                  cabinFilter={filters.cabin}
+                />
               ))}
             </div>
           )}
@@ -208,7 +218,13 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
         </div>
       )}
 
-      {selected && <PackageModal pkg={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <PackageModal
+          pkg={selected}
+          priceFilter={filters.price}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </div>
   );
 }

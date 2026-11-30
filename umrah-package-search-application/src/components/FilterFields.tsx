@@ -1,23 +1,48 @@
-import { useMemo } from 'react';
-import { AlertTriangle, Building2, CalendarDays, Clock, Hotel, Plane, PlaneTakeoff, Users } from 'lucide-react';
-import { airlines, airports, madinahHotels, makkahHotels, travelDaysOptions } from '../data/constants';
-import { travelBrands } from '../data/travelAgencies';
+import { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Banknote,
+  Building2,
+  CalendarDays,
+  Clock,
+  Hotel,
+  ListChecks,
+  Plane,
+  PlaneTakeoff,
+  Users,
+} from 'lucide-react';
+import { airports, madinahHotels, makkahHotels, travelDaysOptions } from '../data/constants';
 import { EARLIEST_DEPARTURE } from '../data/packages';
 import type { Filters } from '../types';
 import { cn } from '../utils/cn';
 import {
   enableFlightCategories,
-  evaluateAirlineCompatibility,
   getActiveAirlines,
   getAirportFlightWarnings,
 } from '../utils/compatibility';
-import { describeFlightTypes, describeSaudiRoutes, hotelFilterActive } from '../utils/filters';
+import {
+  describeFlightTypes,
+  describeSaudiRoutes,
+  hotelFilterCount,
+  includedFilterCount,
+  isCabinCustom,
+  isPriceCustom,
+  normalizeIncludedFilter,
+  normalizePriceFilter,
+  normalizeTokohFilter,
+  priceFilterCount,
+  travelTokohCount,
+} from '../utils/filters';
+import { AirlineCabinFilter } from './AirlineCabinFilter';
 import { DateRangePicker } from './DateRangePicker';
 import { FilterSection } from './FilterSection';
 import { FlightTypeSelector } from './FlightTypeSelector';
-import { HotelFilter } from './HotelFilter';
+import { HotelFilter, HotelFilterBody, HotelModeTabs } from './HotelFilter';
+import { IncludedFilter, IncludedFilterBody, IncludedModeTabs } from './IncludedFilter';
 import { MultiSelect, type Option } from './MultiSelect';
+import { PriceFilter, PriceFilterBody, PriceModeTabs } from './PriceFilter';
 import { SaudiRouteSelector } from './SaudiRouteSelector';
+import { TravelTokohFilter } from './TravelTokohFilter';
 
 interface Props {
   filters: Filters;
@@ -42,40 +67,9 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
     [],
   );
 
-  const airlineOptions = useMemo<Option[]>(
-    () =>
-      airlines.map((a) => {
-        const compat = evaluateAirlineCompatibility(a, filters);
-        return {
-          value: a.name,
-          label: a.name,
-          sublabel: `Kode IATA: ${a.iata}`,
-          searchTerms: `${a.iata} ${a.name}`,
-          locked: !compat.unlocked,
-          lockReason: compat.reason,
-          unlockPrompt: compat.unlockPrompt,
-          unlockChoices: compat.unlockChoices?.map((choice) => ({
-            label: choice.label,
-            onSelect: () => onChange(choice.apply(filters)),
-          })),
-        };
-      }),
-    [filters, onChange],
-  );
-
-  const travelOptions = useMemo<Option[]>(
-    () =>
-      travelBrands.map((t) => ({
-        value: t.name,
-        label: t.name,
-        sublabel: `CP: ${t.contact}`,
-        searchTerms: `${t.name} ${t.contact}`,
-      })),
-    [],
-  );
-
   const airportWarnings = useMemo(() => getAirportFlightWarnings(filters), [filters]);
   const activeAirlines = useMemo(() => getActiveAirlines(filters), [filters]);
+  const airlineAndCabinCount = activeAirlines.length + (isCabinCustom(filters.cabin) ? 1 : 0);
 
   const open = (count: number, core = false) => !sidebar || core || count > 0;
 
@@ -83,8 +77,35 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
   const flightCount = describeFlightTypes(filters.flightTypes).length;
   const routeCount = describeSaudiRoutes(filters.saudiRoutes).length;
   const airportCount = filters.airports.length + routeCount;
-  const makkahCount = hotelFilterActive(filters.makkahHotel) ? 1 : 0;
-  const madinahCount = hotelFilterActive(filters.madinahHotel) ? 1 : 0;
+  const travelAndTokohCount = travelTokohCount(filters);
+  const makkahCount = hotelFilterCount(filters.makkahHotel, makkahHotels);
+  const madinahCount = hotelFilterCount(filters.madinahHotel, madinahHotels);
+  const priceValue = normalizePriceFilter(filters.price);
+  const includedValue = normalizeIncludedFilter(filters.included);
+  const priceCount = priceFilterCount(priceValue);
+  const includedCount = includedFilterCount(includedValue);
+
+  const [makkahExpanded, setMakkahExpanded] = useState(() => makkahCount > 0);
+  const [madinahExpanded, setMadinahExpanded] = useState(() => madinahCount > 0);
+  const [priceExpanded, setPriceExpanded] = useState(() => isPriceCustom(priceValue));
+  const [includedExpanded, setIncludedExpanded] = useState(() => includedCount > 0);
+
+  const handleSubTabSelect = <M extends string, V extends { mode: M }>(
+    current: V,
+    expanded: boolean,
+    setExpanded: (next: boolean) => void,
+    update: (next: V) => void,
+    mode: M,
+  ) => {
+    if (!expanded) {
+      update({ ...current, mode });
+      setExpanded(true);
+    } else if (current.mode === mode) {
+      setExpanded(false);
+    } else {
+      update({ ...current, mode });
+    }
+  };
 
   const airportError =
     (showValidation || sidebar) && filters.airports.length === 0
@@ -98,9 +119,9 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
   const icon = 'h-4 w-4';
 
   return (
-    <div className={cn(sidebar ? '' : 'grid items-start gap-4 md:grid-cols-2')}>
+    <div className={cn(sidebar ? '' : 'grid gap-4 md:grid-cols-2')}>
       <FilterSection icon={<Clock className={icon} />} label="Durasi Perjalanan" count={filters.travelDays.length} defaultOpen={open(filters.travelDays.length, true)} variant={sectionVariant}>
-        <div className="grid grid-cols-2 gap-2">
+        <div className={cn('grid grid-cols-2 gap-2', !sidebar && 'md:grid-cols-3')}>
           {travelDaysOptions.map((o) => {
             const on = filters.travelDays.includes(o.value);
             return (
@@ -110,7 +131,8 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
                 aria-pressed={on}
                 onClick={() => toggleDays(o.value)}
                 className={cn(
-                  'rounded-md border px-3 py-2 text-sm font-medium transition',
+                  'rounded-md border px-3 py-2 text-sm font-medium whitespace-nowrap transition',
+                  !sidebar && 'md:px-2 md:text-xs lg:px-3 lg:text-sm',
                   on
                     ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
                     : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
@@ -209,37 +231,204 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
 
       <FilterSection
         icon={<Plane className={cn(icon, '-rotate-45')} />}
-        label="Maskapai Penerbangan"
-        count={activeAirlines.length}
-        defaultOpen={open(filters.aircrafts.length)}
+        label="Maskapai & Kelas Kabin"
+        count={airlineAndCabinCount}
+        defaultOpen={open(filters.aircrafts.length + (isCabinCustom(filters.cabin) ? 1 : 0))}
         variant={sectionVariant}
       >
-        <MultiSelect
-          options={airlineOptions}
-          selected={filters.aircrafts}
-          onChange={(aircrafts) => set({ aircrafts })}
-          placeholder="Pilih maskapai"
-          searchPlaceholder="Cari maskapai atau kode IATA (SV, GA, EK)..."
+        <AirlineCabinFilter filters={filters} onChange={onChange} />
+      </FilterSection>
+
+      <FilterSection
+        icon={<Users className={icon} />}
+        label="Travel & Tokoh"
+        count={travelAndTokohCount}
+        defaultOpen={open(travelAndTokohCount)}
+        variant={sectionVariant}
+      >
+        <TravelTokohFilter
+          selectedTravels={filters.travelBrands}
+          onChangeTravels={(travelBrandsSel) => set({ travelBrands: travelBrandsSel })}
+          tokoh={normalizeTokohFilter(filters.tokoh)}
+          onChangeTokoh={(tokoh) => set({ tokoh })}
         />
       </FilterSection>
 
-      <FilterSection icon={<Users className={icon} />} label="Nama Travel" count={filters.travelBrands.length} defaultOpen={open(filters.travelBrands.length)} variant={sectionVariant}>
-        <MultiSelect
-          options={travelOptions}
-          selected={filters.travelBrands}
-          onChange={(travelBrandsSel) => set({ travelBrands: travelBrandsSel })}
-          placeholder="Pilih travel agency"
-          searchPlaceholder="Cari nama travel..."
-        />
-      </FilterSection>
+      {sidebar ? (
+        <>
+          <FilterSection
+            icon={<Building2 className={icon} />}
+            label="Hotel Makkah"
+            count={makkahCount}
+            defaultOpen={open(makkahCount)}
+            variant={sectionVariant}
+          >
+            <HotelFilter
+              hotels={makkahHotels}
+              value={filters.makkahHotel}
+              onChange={(makkahHotel) => set({ makkahHotel })}
+              cityLabel="Makkah"
+              mosqueName="Masjidil Haram"
+            />
+          </FilterSection>
 
-      <FilterSection icon={<Building2 className={icon} />} label="Hotel Makkah" count={makkahCount} defaultOpen={open(makkahCount)} variant={sectionVariant}>
-        <HotelFilter hotels={makkahHotels} value={filters.makkahHotel} onChange={(makkahHotel) => set({ makkahHotel })} cityLabel="Makkah" />
-      </FilterSection>
+          <FilterSection
+            icon={<Hotel className={icon} />}
+            label="Hotel Madinah"
+            count={madinahCount}
+            defaultOpen={open(madinahCount)}
+            variant={sectionVariant}
+          >
+            <HotelFilter
+              hotels={madinahHotels}
+              value={filters.madinahHotel}
+              onChange={(madinahHotel) => set({ madinahHotel })}
+              cityLabel="Madinah"
+              mosqueName="Masjid Nabawi"
+            />
+          </FilterSection>
 
-      <FilterSection icon={<Hotel className={icon} />} label="Hotel Madinah" count={madinahCount} defaultOpen={open(madinahCount)} variant={sectionVariant}>
-        <HotelFilter hotels={madinahHotels} value={filters.madinahHotel} onChange={(madinahHotel) => set({ madinahHotel })} cityLabel="Madinah" />
-      </FilterSection>
+          <FilterSection
+            icon={<Banknote className={icon} />}
+            label="Harga"
+            count={priceCount}
+            defaultOpen={open(priceCount)}
+            variant={sectionVariant}
+          >
+            <PriceFilter value={priceValue} onChange={(price) => set({ price })} />
+          </FilterSection>
+
+          <FilterSection
+            icon={<ListChecks className={icon} />}
+            label="Harga Termasuk"
+            count={includedCount}
+            defaultOpen={open(includedCount)}
+            variant={sectionVariant}
+          >
+            <IncludedFilter value={includedValue} onChange={(included) => set({ included })} />
+          </FilterSection>
+        </>
+      ) : (
+        <>
+          <FilterSection
+            icon={<Building2 className={icon} />}
+            label="Hotel Makkah"
+            count={makkahCount}
+            open={makkahExpanded}
+            onOpenChange={setMakkahExpanded}
+            variant={sectionVariant}
+            preview={
+              <HotelModeTabs
+                value={filters.makkahHotel}
+                hotels={makkahHotels}
+                expanded={makkahExpanded}
+                onSelectMode={(mode) =>
+                  handleSubTabSelect(
+                    filters.makkahHotel,
+                    makkahExpanded,
+                    setMakkahExpanded,
+                    (makkahHotel) => set({ makkahHotel }),
+                    mode,
+                  )
+                }
+              />
+            }
+          >
+            <HotelFilterBody
+              hotels={makkahHotels}
+              value={filters.makkahHotel}
+              onChange={(makkahHotel) => set({ makkahHotel })}
+              cityLabel="Makkah"
+              mosqueName="Masjidil Haram"
+            />
+          </FilterSection>
+
+          <FilterSection
+            icon={<Hotel className={icon} />}
+            label="Hotel Madinah"
+            count={madinahCount}
+            open={madinahExpanded}
+            onOpenChange={setMadinahExpanded}
+            variant={sectionVariant}
+            preview={
+              <HotelModeTabs
+                value={filters.madinahHotel}
+                hotels={madinahHotels}
+                expanded={madinahExpanded}
+                onSelectMode={(mode) =>
+                  handleSubTabSelect(
+                    filters.madinahHotel,
+                    madinahExpanded,
+                    setMadinahExpanded,
+                    (madinahHotel) => set({ madinahHotel }),
+                    mode,
+                  )
+                }
+              />
+            }
+          >
+            <HotelFilterBody
+              hotels={madinahHotels}
+              value={filters.madinahHotel}
+              onChange={(madinahHotel) => set({ madinahHotel })}
+              cityLabel="Madinah"
+              mosqueName="Masjid Nabawi"
+            />
+          </FilterSection>
+
+          <FilterSection
+            icon={<Banknote className={icon} />}
+            label="Harga"
+            count={priceCount}
+            open={priceExpanded}
+            onOpenChange={setPriceExpanded}
+            variant={sectionVariant}
+            preview={
+              <PriceModeTabs
+                value={priceValue}
+                expanded={priceExpanded}
+                onSelectMode={(mode) =>
+                  handleSubTabSelect(
+                    priceValue,
+                    priceExpanded,
+                    setPriceExpanded,
+                    (price) => set({ price }),
+                    mode,
+                  )
+                }
+              />
+            }
+          >
+            <PriceFilterBody value={priceValue} onChange={(price) => set({ price })} />
+          </FilterSection>
+
+          <FilterSection
+            icon={<ListChecks className={icon} />}
+            label="Harga Termasuk"
+            count={includedCount}
+            open={includedExpanded}
+            onOpenChange={setIncludedExpanded}
+            variant={sectionVariant}
+            preview={
+              <IncludedModeTabs
+                value={includedValue}
+                expanded={includedExpanded}
+                onSelectMode={(mode) =>
+                  handleSubTabSelect(
+                    includedValue,
+                    includedExpanded,
+                    setIncludedExpanded,
+                    (included) => set({ included }),
+                    mode,
+                  )
+                }
+              />
+            }
+          >
+            <IncludedFilterBody value={includedValue} onChange={(included) => set({ included })} />
+          </FilterSection>
+        </>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '../utils/cn';
 
@@ -7,23 +7,54 @@ interface Props {
   label: string;
   count?: number;
   defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  forceOpen?: boolean;
   variant?: 'card' | 'plain';
+  /** Optional sub-menu/preview kept visible even when collapsed ("semi-collapse") */
+  preview?: ReactNode;
   children: ReactNode;
 }
 
-export function FilterSection({ icon, label, count = 0, defaultOpen = true, variant = 'card', children }: Props) {
-  const [open, setOpen] = useState(defaultOpen);
+export function FilterSection({
+  icon,
+  label,
+  count = 0,
+  defaultOpen = true,
+  open: controlledOpen,
+  onOpenChange,
+  forceOpen = false,
+  variant = 'card',
+  preview,
+  children,
+}: Props) {
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+
+  const setOpen = (next: boolean) => {
+    if (!isControlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
+
+  useEffect(() => {
+    if (forceOpen && !open) {
+      if (!isControlled) setInternalOpen(true);
+      onOpenChange?.(true);
+    }
+  }, [forceOpen, isControlled, onOpenChange, open]);
+
   return (
     <section
       className={cn(
         variant === 'card'
-          ? 'rounded-lg border border-slate-200 bg-white shadow-sm'
+          ? cn('rounded-lg border border-slate-200 bg-white shadow-sm', !open && 'self-start')
           : 'border-b border-slate-200 last:border-b-0',
       )}
     >
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(!open)}
         aria-expanded={open}
         className={cn(
           'flex w-full items-center gap-2.5 text-left',
@@ -37,8 +68,13 @@ export function FilterSection({ icon, label, count = 0, defaultOpen = true, vari
         )}
         <ChevronDown className={cn('h-4 w-4 text-slate-400 transition-transform', open && 'rotate-180')} />
       </button>
-      {open && (
-        <div className={cn('space-y-3', variant === 'card' ? 'px-5 pb-5' : 'px-4 pb-4')}>{children}</div>
+      {preview ? (
+        <div className={cn('space-y-3', variant === 'card' ? 'px-5 pb-5' : 'px-4 pb-4')}>
+          {preview}
+          {open && children}
+        </div>
+      ) : (
+        open && <div className={cn('space-y-3', variant === 'card' ? 'px-5 pb-5' : 'px-4 pb-4')}>{children}</div>
       )}
     </section>
   );

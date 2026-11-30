@@ -9,7 +9,7 @@ import { airports } from '../data/constants';
 import { allPackages } from '../data/packages';
 import type { Filters, Package, SortKey } from '../types';
 import { cn } from '../utils/cn';
-import { createDefaultFilters, filterPackages, getActiveChips, sortPackages } from '../utils/filters';
+import { createDefaultFilters, createEmptyFilters, filterPackages, getActiveChips, sortPackages } from '../utils/filters';
 
 interface Props {
   filters: Filters;
@@ -51,7 +51,10 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selected, setSelected] = useState<Package | null>(null);
 
-  const results = useMemo(() => sortPackages(filterPackages(filters, allPackages), sortBy), [filters, sortBy]);
+  const results = useMemo(
+    () => sortPackages(filterPackages(filters, allPackages), sortBy, filters.price),
+    [filters, sortBy],
+  );
 
   const chips = useMemo(
     () =>
@@ -61,7 +64,8 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
     [filters],
   );
 
-  const reset = () => onChange(createDefaultFilters());
+  const reset = () => onChange({ ...createDefaultFilters(), airports: filters.airports });
+  const clearAll = () => onChange({ ...createEmptyFilters(), airports: filters.airports });
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -138,7 +142,7 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
               {chips.map((c) => (
                 <QuickFilter key={c.id} label={c.label} value={c.value} onRemove={() => onChange(c.clear(filters))} />
               ))}
-              <button type="button" onClick={reset} className="px-1 text-xs font-semibold text-slate-500 underline hover:text-slate-800">
+              <button type="button" onClick={clearAll} className="px-1 text-xs font-semibold text-slate-500 underline hover:text-slate-800">
                 Hapus semua
               </button>
             </div>
@@ -170,7 +174,15 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
           ) : (
             <div className="space-y-4">
               {results.map((p) => (
-                <PackageCard key={p.id} pkg={p} onDetail={setSelected} />
+                <PackageCard
+                  key={p.id}
+                  pkg={p}
+                  onDetail={setSelected}
+                  priceFilter={filters.price}
+                  includedFilter={filters.included}
+                  cabinFilter={filters.cabin}
+                  programPlusFilter={filters.programPlus}
+                />
               ))}
             </div>
           )}
@@ -207,7 +219,13 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
         </div>
       )}
 
-      {selected && <PackageModal pkg={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <PackageModal
+          pkg={selected}
+          priceFilter={filters.price}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </div>
   );
 }

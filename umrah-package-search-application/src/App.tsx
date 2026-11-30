@@ -9,8 +9,22 @@ export default function App() {
   const [filters, setFilters] = useState<Filters>(createDefaultFilters);
   const [loading, setLoading] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+  const initializedRoutesDefault = useRef(false);
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!initializedRoutesDefault.current) {
+      initializedRoutesDefault.current = true;
+      setFilters((prev) => {
+        const defaults = createDefaultFilters();
+        const sr = prev.saudiRoutes;
+        if (!sr || (!sr.jedMed && !sr.medJed && !sr.jedJed && !sr.otherLanding)) {
+          return { ...prev, saudiRoutes: defaults.saudiRoutes };
+        }
+        return prev;
+      });
+    }
+    return () => window.clearTimeout(timer.current);
+  }, []);
 
   const search = useCallback(() => {
     setLoading(true);

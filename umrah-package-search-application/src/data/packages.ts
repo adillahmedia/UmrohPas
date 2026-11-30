@@ -5,6 +5,8 @@ import type {
   IncludedLeafKey,
   Package,
   PackageCabinInfo,
+  PackagePlusTour,
+  PackagePlusUpgrade,
   PackageTokohEntry,
   RoomType,
   TransitType,
@@ -17,6 +19,7 @@ import {
   includedLeafLabels,
   madinahHotels,
   makkahHotels,
+  plusDestinations,
   saudiRoutes,
 } from './constants';
 import { tokohCatalog, travelBrands } from './travelAgencies';
@@ -77,9 +80,9 @@ function buildRoomPrices(
 function buildIncludes(
   mk: HotelInfo,
   md: HotelInfo,
-  transit: TransitType,
   includedKeys: IncludedLeafKey[],
   cabin: PackageCabinInfo,
+  plusTour?: PackagePlusTour,
 ): string[] {
   const label = (h: HotelInfo) => (h.stars === 'Apartemen' ? 'apartemen' : `bintang ${h.stars}`);
   const ticketLabel =
@@ -95,11 +98,11 @@ function buildIncludes(
     `Hotel Makkah ${label(mk)}`,
     `Hotel Madinah ${label(md)}`,
   ];
+  if (plusTour) {
+    list.push(`${plusTour.titleLabel} (${plusTour.citiesSummary})`);
+  }
   for (const key of includedKeys) {
     list.push(includedLeafLabels[key]);
-  }
-  if (transit === 'transit_international_city_tour') {
-    list.push('City tour kota transit');
   }
   return list;
 }
@@ -115,6 +118,8 @@ interface Spec {
   route: number;
   aircraft: string;
   cabin?: PackageCabinInfo;
+  plusTour?: PackagePlusTour;
+  plusUpgrades?: PackagePlusUpgrade[];
   mk: string;
   md: string;
   /** Base amount in `currency` (Quad by default, or Triple if hotel maxOccupancy <= 3) */
@@ -212,6 +217,22 @@ function make(s: Spec): Package {
     }
   }
 
+  if (s.plusTour) {
+    const dest = plusDestinations.find((d) => d.id === s.plusTour!.destinationId);
+    if (!dest) throw new Error(`Paket ${s.id}: Destinasi Plus tidak dikenal (${s.plusTour.destinationId})`);
+    if (dest.tier !== s.plusTour.tier) {
+      throw new Error(`Paket ${s.id}: Tier destinasi ${dest.id} harus ${dest.tier}`);
+    }
+    if (dest.requiresIntlTransitCityTour && s.transit !== 'transit_international_city_tour') {
+      throw new Error(`Paket ${s.id}: Destinasi luar Saudi (${dest.id}) wajib menggunakan transit_international_city_tour`);
+    }
+    if (s.plusTour.saudiDays <= 0 || s.plusTour.saudiDays > s.days) {
+      throw new Error(`Paket ${s.id}: saudiDays (${s.plusTour.saudiDays}) tidak valid terhadap days (${s.days})`);
+    }
+  } else if (s.transit === 'transit_international_city_tour') {
+    throw new Error(`Paket ${s.id}: transit_international_city_tour wajib memiliki definisi plusTour`);
+  }
+
   const tokoh = resolveTokoh(brand, s.accompanyingTokohIds, s.guestTokohIds);
 
   return {
@@ -229,6 +250,8 @@ function make(s: Spec): Package {
     saudiRoute: saudiRoutes[s.route],
     aircraft: s.aircraft,
     cabin,
+    plusTour: s.plusTour,
+    plusUpgrades: s.plusUpgrades,
     makkahHotel: mk,
     madinahHotel: md,
     price: baselineIdr,
@@ -237,7 +260,7 @@ function make(s: Spec): Package {
     includedKeys: s.included,
     upgradeableItems,
     tokoh,
-    includes: buildIncludes(mk, md, s.transit, s.included, cabin),
+    includes: buildIncludes(mk, md, s.included, cabin, s.plusTour),
     rating: s.rating,
     promo: s.promo,
   };
@@ -284,7 +307,22 @@ export const allPackages: Package[] = [
     aircraft: 'Emirates', mk: 'Fairmont Makkah Clock Royal Tower', md: 'The Ritz-Carlton Madinah',
     price: 3_600, currency: 'USD', rating: 4.9,
     included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'kuliner_arab'],
-    upgrades: { al_ula: 2_850_000 },
+    upgrades: { tur_jeddah_khaybar: 550_000 },
+    plusTour: {
+      destinationId: 'dubai',
+      tier: 'stopover',
+      titleLabel: 'Umroh Plus Dubai',
+      citiesSummary: 'Burj Khalifa, Museum of the Future & Dubai Creek',
+      durationSummary: 'Transit 18 jam (1 malam istirahat di Dubai)',
+      saudiDays: 10,
+    },
+    plusUpgrades: [
+      {
+        destinationId: 'al_ula',
+        addonIdr: 2_850_000,
+        note: 'Add-on Ekskursi Sehari Madain Saleh (Hegra) & Elephant Rock dari Madinah',
+      },
+    ],
     cabin: {
       baseClass: 'economy',
       upgrades: [
@@ -344,7 +382,14 @@ export const allPackages: Package[] = [
     aircraft: 'Qatar Airways', mk: 'Anjum Hotel Makkah', md: 'Dar Al Hijra InterContinental',
     price: 8_500, currency: 'SAR', rating: 4.4,
     included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'tur_thoif', 'al_baik'],
-    upgrades: { kereta_haramain: 950_000, al_ula: 2_900_000 },
+    upgrades: { kereta_haramain: 950_000, tur_jeddah_khaybar: 550_000 },
+    plusUpgrades: [
+      {
+        destinationId: 'al_ula',
+        addonIdr: 2_900_000,
+        note: 'Add-on Ekskursi Sehari Madain Saleh (Hegra) dari Madinah',
+      },
+    ],
     accompanyingTokohIds: ['dasad_latif'],
     cabin: {
       baseClass: 'economy',
@@ -362,8 +407,15 @@ export const allPackages: Package[] = [
     id: '6', brand: 5, date: '2026-04-19', days: 9, transit: 'direct', airport: 'CGK', route: 2,
     aircraft: 'Saudia Airlines', mk: 'Raffles Makkah Palace', md: 'Shaza Al Madina',
     price: 3_200, currency: 'USD', rating: 4.9,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'kuliner_arab'],
-    upgrades: { tur_thoif: 650_000, al_ula: 2_800_000 },
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_jeddah_khaybar', 'kuliner_arab'],
+    upgrades: { tur_thoif: 650_000 },
+    plusUpgrades: [
+      {
+        destinationId: 'al_ula',
+        addonIdr: 2_800_000,
+        note: 'Add-on Ekskursi Sehari Al-Ula & Elephant Rock dari Madinah',
+      },
+    ],
     accompanyingTokohIds: ['hanan_attaki'],
     cabin: {
       baseClass: 'economy',
@@ -381,8 +433,16 @@ export const allPackages: Package[] = [
     id: '7', brand: 6, date: '2026-04-26', days: 15, transit: INT_C, via: ['Istanbul', 'Turki'], airport: 'CGK', route: 0,
     aircraft: 'Turkish Airlines', mk: 'Jabal Omar Hyatt Regency', md: 'Crowne Plaza Madinah',
     price: 47_500_000, rating: 4.7,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'al_ula'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar'],
     upgrades: { kuliner_arab: 350_000 },
+    plusTour: {
+      destinationId: 'turki',
+      tier: 'major',
+      titleLabel: 'Umroh Plus Turki',
+      citiesSummary: 'Istanbul, Bursa & Cappadocia',
+      durationSummary: '4 malam di Turki',
+      saudiDays: 10,
+    },
     guestTokohIds: ['komika_indonesia'],
     cabin: {
       baseClass: 'economy',
@@ -415,7 +475,14 @@ export const allPackages: Package[] = [
     aircraft: 'Etihad Airways', mk: 'Voco Makkah', md: 'Elaf Taiba Hotel',
     price: 39_900_000, rating: 4.5,
     included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'kuliner_arab'],
-    upgrades: { tur_thoif: 650_000, al_ula: 2_850_000 },
+    upgrades: { tur_thoif: 650_000, tur_jeddah_khaybar: 550_000 },
+    plusUpgrades: [
+      {
+        destinationId: 'al_ula',
+        addonIdr: 2_850_000,
+        note: 'Add-on Ekskursi Sehari Al-Ula dari Madinah',
+      },
+    ],
     accompanyingTokohIds: ['habib_jafar'],
     cabin: {
       baseClass: 'economy',
@@ -459,7 +526,22 @@ export const allPackages: Package[] = [
     aircraft: 'Oman Air', mk: 'Dar Al Eiman Royal', md: 'Al Eiman Taibah',
     price: 34_200_000, rating: 4.3,
     included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'tur_thoif', 'kuliner_arab'],
-    upgrades: { kereta_haramain: 950_000, al_ula: 2_900_000 },
+    upgrades: { kereta_haramain: 950_000, tur_jeddah_khaybar: 550_000 },
+    plusTour: {
+      destinationId: 'muscat',
+      tier: 'stopover',
+      titleLabel: 'Umroh Plus Muscat',
+      citiesSummary: 'Masjid Agung Sultan Qaboos & Muttrah Souq',
+      durationSummary: 'City tour transit 12 jam di Muscat',
+      saudiDays: 19,
+    },
+    plusUpgrades: [
+      {
+        destinationId: 'al_ula',
+        addonIdr: 2_900_000,
+        note: 'Add-on Ekskursi Sehari Madain Saleh (Al-Ula) dari Madinah',
+      },
+    ],
     cabin: {
       baseClass: 'economy',
       upgrades: [
@@ -512,7 +594,22 @@ export const allPackages: Package[] = [
     aircraft: 'Emirates', mk: 'Conrad Makkah', md: 'Saja Al Madinah',
     price: 44_800_000, rating: 4.6,
     included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'kuliner_arab'],
-    upgrades: { tur_thoif: 650_000, al_ula: 2_850_000 },
+    upgrades: { tur_thoif: 650_000, tur_jeddah_khaybar: 550_000 },
+    plusTour: {
+      destinationId: 'dubai',
+      tier: 'stopover',
+      titleLabel: 'Umroh Plus Dubai',
+      citiesSummary: 'Burj Khalifa, Dubai Frame & Bastakiya',
+      durationSummary: 'City tour transit 14 jam di Dubai',
+      saudiDays: 10,
+    },
+    plusUpgrades: [
+      {
+        destinationId: 'al_ula',
+        addonIdr: 2_850_000,
+        note: 'Add-on Ekskursi Sehari Al-Ula dari Madinah',
+      },
+    ],
     cabin: {
       baseClass: 'economy',
       upgrades: [
@@ -542,8 +639,14 @@ export const allPackages: Package[] = [
     id: '21', brand: 0, date: '2026-04-10', days: 9, transit: 'direct', airport: 'CGK', route: 0,
     aircraft: 'Saudia Airlines', mk: 'InterContinental Dar Al Tawheed', md: 'The Oberoi Madinah',
     price: 4_200, currency: 'USD', rating: 5.0,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'kuliner_arab'],
-    upgrades: { al_ula: 2_850_000 },
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab'],
+    plusUpgrades: [
+      {
+        destinationId: 'al_ula',
+        addonIdr: 2_850_000,
+        note: 'Add-on Private Tour Sehari Madain Saleh (Hegra) & Maraya',
+      },
+    ],
     guestTokohIds: ['syafiq_basalamah'],
     cabin: {
       baseClass: 'economy',
@@ -561,7 +664,15 @@ export const allPackages: Package[] = [
     id: '22', brand: 5, date: '2026-05-02', days: 12, transit: 'direct', airport: 'CGK', route: 1,
     aircraft: 'Saudia Airlines', mk: 'InterContinental Dar Al Tawheed', md: 'The Ritz-Carlton Madinah',
     price: 6_800, currency: 'USD', rating: 5.0,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'kuliner_arab', 'al_ula'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab'],
+    plusTour: {
+      destinationId: 'al_ula',
+      tier: 'stopover',
+      titleLabel: 'Umroh Plus Al-Ula',
+      citiesSummary: 'Madain Saleh (Hegra), Maraya & Elephant Rock',
+      durationSummary: '1 malam resort di Al-Ula',
+      saudiDays: 12,
+    },
     accompanyingTokohIds: ['felix_siauw', 'hanan_attaki'],
     cabin: {
       baseClass: 'business',
@@ -581,8 +692,14 @@ export const allPackages: Package[] = [
     id: '23', brand: 3, date: '2026-04-15', days: 9, transit: 'direct', airport: 'CGK', route: 0,
     aircraft: 'Garuda Indonesia', mk: 'Raffles Makkah Palace', md: 'The Oberoi Madinah',
     price: 68_500_000, rating: 4.9,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'kuliner_arab'],
-    upgrades: { al_ula: 2_850_000 },
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab'],
+    plusUpgrades: [
+      {
+        destinationId: 'al_ula',
+        addonIdr: 2_850_000,
+        note: 'Add-on Ekskursi Sehari Al-Ula & Elephant Rock',
+      },
+    ],
     cabin: {
       baseClass: 'business',
       baseCoverage: 'full_intl',
@@ -594,6 +711,14 @@ export const allPackages: Package[] = [
     aircraft: 'Turkish Airlines', mk: 'Swissotel Makkah', md: 'Pullman Zamzam Madinah',
     price: 54_500_000, rating: 4.7, promo: true,
     included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif'],
+    plusTour: {
+      destinationId: 'turki',
+      tier: 'major',
+      titleLabel: 'Umroh Plus Turki',
+      citiesSummary: 'Istanbul & Bursa (Hagia Sophia, Blue Mosque & Uludag)',
+      durationSummary: '3 malam di Turki',
+      saudiDays: 8,
+    },
     cabin: {
       baseClass: 'business',
       baseCoverage: 'partial_intl',
@@ -604,11 +729,192 @@ export const allPackages: Package[] = [
     id: '25', brand: 3, date: '2026-05-20', days: 10, transit: 'direct', airport: 'HLP', route: 0,
     aircraft: 'Saudia Airlines', mk: 'Raffles Makkah Palace', md: 'The Ritz-Carlton Madinah',
     price: 9_600, currency: 'USD', rating: 5.0,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'kuliner_arab', 'al_ula'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab'],
+    plusTour: {
+      destinationId: 'al_ula',
+      tier: 'stopover',
+      titleLabel: 'Umroh Plus Al-Ula VIP',
+      citiesSummary: 'Private Hegra Tour & Banyan Tree Al-Ula',
+      durationSummary: '1 malam resort VVIP di Al-Ula',
+      saudiDays: 10,
+    },
     cabin: {
       baseClass: 'first_jet',
       baseCoverage: 'full_intl',
       baseCoverageNote: 'Charter Private Jet VVIP (Saudia Private Aviation) HLP–JED & MED–HLP',
+    },
+  }),
+  make({
+    id: '26', brand: 4, date: '2026-04-18', days: 14, transit: INT_C, via: ['Doha', 'Qatar'], airport: 'CGK', route: 1,
+    aircraft: 'Qatar Airways', mk: 'Swissotel Makkah', md: 'Anwar Al Madinah Movenpick',
+    price: 52_900_000, rating: 4.8,
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif'],
+    plusTour: {
+      destinationId: 'aqsho',
+      tier: 'major',
+      titleLabel: 'Umroh Plus Aqsho & Petra',
+      citiesSummary: 'Masjidil Aqsho (Yerusalem), Amman, Laut Mati & Petra',
+      durationSummary: '4 malam Yordania & Baitul Maqdis',
+      saudiDays: 9,
+    },
+    accompanyingTokohIds: ['dasad_latif'],
+    cabin: {
+      baseClass: 'economy',
+      upgrades: [
+        {
+          cabinClass: 'business',
+          coverage: 'full_intl',
+          addonIdr: 25_000_000,
+          note: 'Full Internasional PP (Qatar Airways Qsuite Business Class)',
+        },
+      ],
+    },
+  }),
+  make({
+    id: '27', brand: 9, date: '2026-05-06', days: 12, transit: INT_C, via: ['Abu Dhabi', 'Uni Emirat Arab'], airport: 'CGK', route: 0,
+    aircraft: 'Etihad Airways', mk: 'Pullman Zamzam Makkah', md: 'Crowne Plaza Madinah',
+    price: 43_500_000, rating: 4.7, promo: true,
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'kuliner_arab'],
+    plusTour: {
+      destinationId: 'mesir',
+      tier: 'major',
+      titleLabel: 'Umroh Plus Mesir',
+      citiesSummary: 'Kairo, Piramida Giza, Masjid Al-Azhar & Alexandria',
+      durationSummary: '3 malam di Mesir',
+      saudiDays: 8,
+    },
+    cabin: {
+      baseClass: 'economy',
+      upgrades: [
+        {
+          cabinClass: 'business',
+          coverage: 'full_intl',
+          addonIdr: 22_000_000,
+          note: 'Full Internasional PP (Etihad Business Studio)',
+        },
+      ],
+    },
+  }),
+  make({
+    id: '28', brand: 6, date: '2026-05-22', days: 12, transit: INT_C, via: ['Istanbul', 'Turki'], airport: 'SUB', route: 1,
+    aircraft: 'Turkish Airlines', mk: 'Makkah Millennium Hotel', md: 'Pullman Zamzam Madinah',
+    price: 44_900_000, rating: 4.6,
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'tur_thoif'],
+    plusTour: {
+      destinationId: 'uzbekistan',
+      tier: 'major',
+      titleLabel: 'Umroh Plus Uzbekistan',
+      citiesSummary: 'Tashkent, Samarkand & Makam Imam Bukhari',
+      durationSummary: '3 malam di Uzbekistan',
+      saudiDays: 8,
+    },
+  }),
+  make({
+    id: '29', brand: 1, date: '2026-06-11', days: 16, transit: INT_C, via: ['Dubai', 'Uni Emirat Arab'], airport: 'CGK', route: 0,
+    aircraft: 'Emirates', mk: 'Fairmont Makkah Clock Royal Tower', md: 'Shaza Al Madina',
+    price: 62_500_000, rating: 4.9,
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'kuliner_arab'],
+    plusTour: {
+      destinationId: 'maroko_spanyol',
+      tier: 'major',
+      titleLabel: 'Umroh Plus Maroko & Andalusia',
+      citiesSummary: 'Casablanca, Cordoba & Istana Alhambra Granada',
+      durationSummary: '5 malam Maroko & Spanyol',
+      saudiDays: 9,
+    },
+    cabin: {
+      baseClass: 'economy',
+      upgrades: [
+        {
+          cabinClass: 'business',
+          coverage: 'full_intl',
+          addonIdr: 28_000_000,
+          note: 'Full Internasional PP (Emirates Business Class)',
+        },
+      ],
+    },
+  }),
+  make({
+    id: '30', brand: 2, date: '2026-04-08', days: 10, transit: 'direct', airport: 'CGK', route: 1,
+    aircraft: 'Saudia Airlines', mk: 'Hilton Suites Makkah', md: 'Anwar Al Madinah Movenpick',
+    price: 39_800_000, rating: 4.7, promo: true,
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar'],
+    plusTour: {
+      destinationId: 'al_ula',
+      tier: 'stopover',
+      titleLabel: 'Umroh Plus Al-Ula',
+      citiesSummary: 'Madain Saleh (Hegra), Jabal Ikmah & Elephant Rock',
+      durationSummary: 'Ekskursi penuh 1 hari dari Madinah',
+      saudiDays: 10,
+    },
+    cabin: {
+      baseClass: 'economy',
+      upgrades: [
+        {
+          cabinClass: 'business',
+          coverage: 'full_intl',
+          addonIdr: 21_500_000,
+          note: 'Full Internasional PP (Saudia Business Class)',
+        },
+      ],
+    },
+  }),
+  make({
+    id: '31', brand: 16, date: '2026-04-29', days: 10, transit: INT_C, via: ['Doha', 'Qatar'], airport: 'CGK', route: 0,
+    aircraft: 'Qatar Airways', mk: 'Anjum Hotel Makkah', md: 'Millennium Taiba',
+    price: 36_400_000, rating: 4.5,
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'al_baik'],
+    plusTour: {
+      destinationId: 'doha',
+      tier: 'stopover',
+      titleLabel: 'Umroh Plus Doha',
+      citiesSummary: 'Souq Waqif, Katara Cultural Village & Museum of Islamic Art',
+      durationSummary: 'City tour transit 12 jam di Doha',
+      saudiDays: 9,
+    },
+  }),
+  make({
+    id: '32', brand: 8, date: '2026-05-14', days: 10, transit: INT_C, via: ['Singapura', 'Singapura'], airport: 'SUB', route: 0,
+    aircraft: 'Batik Air', mk: 'Al Marwa Rayhaan by Rotana', md: 'Frontel Al Harithia',
+    price: 33_900_000, rating: 4.4, promo: true,
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'al_baik', 'kuliner_arab'],
+    upgrades: { kereta_haramain: 950_000, tur_thoif: 600_000 },
+    plusTour: {
+      destinationId: 'singapura',
+      tier: 'stopover',
+      titleLabel: 'Umroh Plus Singapura',
+      citiesSummary: 'Jewel Changi, Masjid Sultan Kampong Glam & Merlion Park',
+      durationSummary: 'City tour transit 10 jam di Singapura',
+      saudiDays: 9,
+    },
+  }),
+  make({
+    id: '33', brand: 14, date: '2026-06-04', days: 11, transit: INT_C, via: ['Haikou', 'Tiongkok'], airport: 'CGK', route: 0,
+    aircraft: 'Batik Air', mk: 'Elaf Kinda Hotel', md: 'Dallah Taibah Hotel',
+    price: 29_900_000, rating: 4.3, promo: true,
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'al_baik'],
+    upgrades: { kereta_haramain: 950_000, tur_thoif: 600_000 },
+    plusTour: {
+      destinationId: 'haikou',
+      tier: 'stopover',
+      titleLabel: 'Umroh Plus Haikou',
+      citiesSummary: 'Kota Tua Qilou Arcade & Masjid Hainan',
+      durationSummary: 'Transit 16 jam (1 malam hotel istirahat di Haikou)',
+      saudiDays: 9,
+    },
+  }),
+  make({
+    id: '34', brand: 9, date: '2026-06-18', days: 10, transit: INT_C, via: ['Abu Dhabi', 'Uni Emirat Arab'], airport: 'CGK', route: 1,
+    aircraft: 'Etihad Airways', mk: 'Voco Makkah', md: 'Saja Al Madinah',
+    price: 36_800_000, rating: 4.5,
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain'],
+    plusTour: {
+      destinationId: 'abu_dhabi',
+      tier: 'stopover',
+      titleLabel: 'Umroh Plus Abu Dhabi',
+      citiesSummary: 'Masjid Raya Sheikh Zayed, Louvre Photo Stop & Corniche',
+      durationSummary: 'City tour transit 12 jam di Abu Dhabi',
+      saudiDays: 9,
     },
   }),
 ];

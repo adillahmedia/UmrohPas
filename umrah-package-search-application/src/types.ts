@@ -55,9 +55,9 @@ export type IncludedFlatKey =
   | 'fuel_surcharge'
   | 'kereta_haramain'
   | 'tur_thoif'
+  | 'tur_jeddah_khaybar'
   | 'al_baik'
-  | 'kuliner_arab'
-  | 'al_ula';
+  | 'kuliner_arab';
 
 export type IncludedLeafKey =
   | IncludedFlatKey
@@ -151,10 +151,80 @@ export interface PackageCabinInfo {
   upgrades?: PackageCabinUpgrade[];
 }
 
+export type DurationProgramSubMode = 'duration' | 'program';
+
+export type PlusTier = 'major' | 'stopover';
+
+export type PlusMajorDestinationId =
+  | 'turki'
+  | 'aqsho'
+  | 'mesir'
+  | 'uzbekistan'
+  | 'maroko_spanyol';
+
+export type PlusStopoverDestinationId =
+  | 'al_ula'
+  | 'dubai'
+  | 'doha'
+  | 'abu_dhabi'
+  | 'singapura'
+  | 'haikou'
+  | 'muscat';
+
+export type PlusDestinationId = PlusMajorDestinationId | PlusStopoverDestinationId;
+
+export interface PlusDestinationOption {
+  id: PlusDestinationId;
+  tier: PlusTier;
+  label: string;
+  countryOrRegion: string;
+  highlights: string;
+  typicalDuration: string;
+  /** True when outside Saudi Arabia (requires Transit Internasional -> City Tour) */
+  requiresIntlTransitCityTour: boolean;
+  keywords: string;
+}
+
+export interface ProgramPlusFilterValue {
+  mode: DurationProgramSubMode;
+  /** Umroh Reguler (without Tier 1 or Tier 2 Plus destination) */
+  regular: boolean;
+  /** Tier 1 parent: Umroh Plus Utama (Multi-Hari > 1 day) */
+  majorPlus: boolean;
+  /** Selected Tier 1 child destination IDs (follows 3-state shadow-check rules) */
+  majorDestinations: PlusMajorDestinationId[];
+  /** Tier 2 parent: Plus Singgah Transit / Sorotan (hours up to 1 night / Saudi highlight) */
+  stopoverPlus: boolean;
+  /** Selected Tier 2 child destination IDs (follows 3-state shadow-check rules) */
+  stopoverDestinations: PlusStopoverDestinationId[];
+  /** Include Regular packages that offer selected Tier 2 tour (e.g. Al-Ula) as paid Add-on */
+  allowStopoverAddon: boolean;
+}
+
+export interface PackagePlusTour {
+  destinationId: PlusDestinationId;
+  tier: PlusTier;
+  /** Brochure title badge, e.g. "Umroh Plus Turki" or "Umroh Plus Dubai" */
+  titleLabel: string;
+  /** Highlighted cities/sites, e.g. "Istanbul & Bursa" */
+  citiesSummary: string;
+  /** Duration detail, e.g. "3 malam di Turki" or "Transit 12 jam" */
+  durationSummary: string;
+  /** Days spent in Saudi Arabia out of total travelDays */
+  saudiDays: number;
+}
+
+export interface PackagePlusUpgrade {
+  destinationId: PlusStopoverDestinationId;
+  addonIdr: number;
+  note: string;
+}
+
 export interface Filters {
   departureDateStart: string;
   departureDateEnd: string;
   travelDays: string[];
+  programPlus: ProgramPlusFilterValue;
   flightTypes: FlightTypes;
   airports: string[];
   saudiRoutes: SaudiRoutesFilter;
@@ -197,6 +267,8 @@ export interface Package {
   saudiRoute: string;
   aircraft: string;
   cabin: PackageCabinInfo;
+  plusTour?: PackagePlusTour;
+  plusUpgrades?: PackagePlusUpgrade[];
   makkahHotel: HotelInfo;
   madinahHotel: HotelInfo;
   /** Baseline per-pax price converted to IDR via Kurs Jual BSI */

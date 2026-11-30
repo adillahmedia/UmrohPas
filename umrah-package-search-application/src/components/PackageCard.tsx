@@ -4,10 +4,13 @@ import {
   CalendarDays,
   Check,
   Clock,
+  Compass,
   Crown,
+  MapPin,
   MessageCircle,
   Plane,
   PlaneTakeoff,
+  Sparkles,
   Star,
   Tag,
   UserCheck,
@@ -15,12 +18,20 @@ import {
   X,
 } from 'lucide-react';
 import { bsiExchangeRates, cabinClassOptions, includedLeafLabels } from '../data/constants';
-import type { CabinFilterValue, HotelInfo, IncludedFilterValue, Package, PriceFilterValue } from '../types';
+import type {
+  CabinFilterValue,
+  HotelInfo,
+  IncludedFilterValue,
+  Package,
+  PriceFilterValue,
+  ProgramPlusFilterValue,
+} from '../types';
 import { cn } from '../utils/cn';
 import {
   getEffectivePackagePricing,
   getPackageCabinBadges,
   getPackageIncludedMatches,
+  getPackagePlusAddonBadges,
 } from '../utils/filters';
 import {
   flightSummary,
@@ -37,6 +48,7 @@ interface Props {
   priceFilter?: PriceFilterValue;
   includedFilter?: IncludedFilterValue;
   cabinFilter?: CabinFilterValue;
+  programPlusFilter?: ProgramPlusFilterValue;
 }
 
 export function Stars({ stars }: { stars: string }) {
@@ -78,7 +90,14 @@ function Info({ icon, label, value }: { icon: React.ReactNode; label: string; va
   );
 }
 
-export function PackageCard({ pkg, onDetail, priceFilter, includedFilter, cabinFilter }: Props) {
+export function PackageCard({
+  pkg,
+  onDetail,
+  priceFilter,
+  includedFilter,
+  cabinFilter,
+  programPlusFilter,
+}: Props) {
   const pricing = getEffectivePackagePricing(pkg, priceFilter);
   const displayIdr = pricing?.idrAmount ?? pkg.price;
   const roomBadge = pricing
@@ -89,6 +108,11 @@ export function PackageCard({ pkg, onDetail, priceFilter, includedFilter, cabinF
 
   const baseCabinMeta = cabinClassOptions.find((o) => o.value === pkg.cabin.baseClass);
   const cabinBadges = getPackageCabinBadges(cabinFilter, pkg);
+  const plusAddonBadges = getPackagePlusAddonBadges(programPlusFilter, pkg);
+  const durationDisplay =
+    pkg.plusTour && pkg.plusTour.saudiDays < pkg.travelDays
+      ? `${pkg.travelDays} hari (${pkg.plusTour.saudiDays} hr Saudi)`
+      : `${pkg.travelDays} hari`;
 
   const matchBreakdown = getPackageIncludedMatches(includedFilter, pkg);
   const activeLeafLabels = new Set(
@@ -104,13 +128,27 @@ export function PackageCard({ pkg, onDetail, priceFilter, includedFilter, cabinF
 
   return (
     <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
-      <header className="flex items-center justify-between gap-3 bg-slate-900 px-5 py-3.5 text-white">
+      <header className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 px-5 py-3.5 text-white">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-emerald-600 text-sm font-bold">
             {pkg.travelBrand.charAt(0)}
           </span>
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold">{pkg.travelBrand}</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="truncate text-base font-semibold">{pkg.travelBrand}</h3>
+              {pkg.plusTour?.tier === 'major' && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-400/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-300/40">
+                  <Sparkles className="h-3 w-3 text-amber-300" />
+                  {pkg.plusTour.titleLabel}
+                </span>
+              )}
+              {pkg.plusTour?.tier === 'stopover' && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-sky-400/20 px-2 py-0.5 text-[11px] font-semibold text-sky-200 ring-1 ring-sky-300/35">
+                  <Compass className="h-3 w-3 text-sky-300" />
+                  {pkg.plusTour.titleLabel}
+                </span>
+              )}
+            </div>
             <p className="truncate text-xs text-slate-400">
               {pkg.aircraft} · {baseCabinMeta?.label ?? 'Economy'}
             </p>
@@ -129,6 +167,26 @@ export function PackageCard({ pkg, onDetail, priceFilter, includedFilter, cabinF
       </header>
 
       <div className="space-y-4 p-5">
+        {/* Tier 1 Vocal Point Banner (Multi-Day Umroh Plus) */}
+        {pkg.plusTour?.tier === 'major' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-gradient-to-r from-indigo-50/90 via-sky-50/70 to-emerald-50/60 px-3.5 py-2.5 text-xs">
+            <div className="flex min-w-0 items-start gap-2">
+              <Compass className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-bold text-indigo-950">{pkg.plusTour.titleLabel}</span>
+                  <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-indigo-900">
+                    {pkg.plusTour.durationSummary}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11.5px] text-slate-700">{pkg.plusTour.citiesSummary}</p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-md bg-white/90 px-2 py-1 text-[11px] font-semibold text-emerald-900 ring-1 ring-slate-200/80">
+              {pkg.plusTour.saudiDays} hari di Haramain
+            </span>
+          </div>
+        )}
         {pkg.tokoh.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             {pkg.tokoh.map((t) =>
@@ -161,10 +219,44 @@ export function PackageCard({ pkg, onDetail, priceFilter, includedFilter, cabinF
 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Info icon={<CalendarDays className="h-4 w-4" />} label="Berangkat" value={formatDate(pkg.departureDate)} />
-          <Info icon={<Clock className="h-4 w-4" />} label="Durasi" value={`${pkg.travelDays} hari`} />
+          <Info icon={<Clock className="h-4 w-4" />} label="Durasi" value={durationDisplay} />
           <Info icon={<Plane className="h-4 w-4" />} label="Penerbangan" value={flightSummary(pkg)} />
           <Info icon={<PlaneTakeoff className="h-4 w-4" />} label="Bandara" value={`${pkg.airportCode} · ${pkg.airport}`} />
         </div>
+
+        {/* Tier 2 Additional Selling Point Strip (Stopover Transit / Saudi Highlight) */}
+        {pkg.plusTour?.tier === 'stopover' && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-sky-200 bg-sky-50/75 px-3 py-2 text-xs text-sky-950">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-sky-900">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-sky-600" />
+              <span>{pkg.plusTour.titleLabel}</span>
+              <span className="rounded bg-white/90 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-700 ring-1 ring-sky-200/80">
+                {pkg.plusTour.durationSummary}
+              </span>
+            </span>
+            <span className="text-[11.5px] text-slate-600">· {pkg.plusTour.citiesSummary}</span>
+          </div>
+        )}
+
+        {/* Matched Paid Add-on Sorotan (e.g. Al-Ula Add-on on Regular package) */}
+        {plusAddonBadges.length > 0 && (
+          <div className="space-y-1.5">
+            {plusAddonBadges.map((b, idx) => (
+              <div
+                key={`plus-addon-${idx}`}
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-dashed border-amber-400 bg-amber-50/75 px-3 py-1.5 text-xs text-amber-950"
+              >
+                <span className="inline-flex items-center gap-1 font-semibold">
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                  <span>
+                    Add-on Plus {b.label} ({formatAddonIdr(b.addonIdr)})
+                  </span>
+                </span>
+                <span className="text-[11px] text-amber-900/85">· {b.note}</span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {cabinBadges.length > 0 && (
           <div className="space-y-1.5">

@@ -181,6 +181,7 @@ export function Results({ filters, onChange, onBack, loading }: Props) {
                   priceFilter={filters.price}
                   includedFilter={filters.included}
                   cabinFilter={filters.cabin}
+                  programPlusFilter={filters.programPlus}
                 />
               ))}
             </div>

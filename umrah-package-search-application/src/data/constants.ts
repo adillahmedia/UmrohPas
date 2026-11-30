@@ -9,6 +9,9 @@ import type {
   IncludedFlatKey,
   IncludedLeafKey,
   IncludedSegment,
+  PlusDestinationOption,
+  PlusMajorDestinationId,
+  PlusStopoverDestinationId,
   RoomType,
 } from '../types';
 
@@ -380,9 +383,9 @@ export const includedFlatItems: IncludedFlatOption[] = [
   // III. Trending
   { key: 'kereta_haramain', label: 'Kereta Haramain', segment: 'trending', keywords: 'kereta cepat haramain high speed train' },
   { key: 'tur_thoif', label: 'Tur Thoif', segment: 'trending', keywords: 'tur thoif thaif kereta gantung' },
+  { key: 'tur_jeddah_khaybar', label: 'Tur Jeddah & Khaybar', segment: 'trending', keywords: 'tur jeddah khaybar khaibar balad corniche' },
   { key: 'al_baik', label: 'Al-Baik', segment: 'trending', keywords: 'ayam al baik al-baik kuliner' },
   { key: 'kuliner_arab', label: 'Kuliner Arab', segment: 'trending', keywords: 'kuliner arab nasi mandhi kebuli kabsah' },
-  { key: 'al_ula', label: 'Al-Ula', segment: 'trending', keywords: 'tur al ula al-ula madain saleh' },
 ];
 
 export const includedLeafLabels: Record<IncludedLeafKey, string> = {
@@ -401,9 +404,149 @@ export const includedLeafLabels: Record<IncludedLeafKey, string> = {
   fuel_surcharge: 'Fuel Surcharge',
   kereta_haramain: 'Kereta Cepat Haramain',
   tur_thoif: 'Tur Thoif',
+  tur_jeddah_khaybar: 'Tur Jeddah & Khaybar',
   al_baik: 'Ayam Al-Baik',
   kuliner_arab: 'Kuliner Arab',
-  al_ula: 'Tur Al-Ula',
 };
+
+/**
+ * 3-Hierarchy City Tour Architecture:
+ * - Tier 1 (`major`): Brochure Vocal Point (> 1 day / multi-night destination, not mere transit filler)
+ * - Tier 2 (`stopover`): Additional Selling Point (hours up to 1 night filling transit, OR iconic Saudi highlight like Al-Ula)
+ * - Tier 3 (in `includedFlatItems` above): Local Saudi excursions in inclusion list (`Tur Makkah & Madinah`, `Tur Thoif`, `Tur Jeddah & Khaybar`)
+ */
+export const plusDestinations: PlusDestinationOption[] = [
+  // Tier 1 — Destinasi Utama (Multi-Hari / Vocal Point)
+  {
+    id: 'turki',
+    tier: 'major',
+    label: 'Turki',
+    countryOrRegion: 'Turki',
+    highlights: 'Istanbul, Bursa & Cappadocia',
+    typicalDuration: '2–4 malam',
+    requiresIntlTransitCityTour: true,
+    keywords: 'turki turkey istanbul bursa cappadocia hagia sophia bosphorus',
+  },
+  {
+    id: 'aqsho',
+    tier: 'major',
+    label: 'Aqsho & Petra',
+    countryOrRegion: 'Palestina & Yordania',
+    highlights: 'Masjidil Aqsho, Amman & Petra',
+    typicalDuration: '3–4 malam',
+    requiresIntlTransitCityTour: true,
+    keywords: 'aqsho aqsa al-aqsa yerusalem jerusalem amman yordania jordan petra',
+  },
+  {
+    id: 'mesir',
+    tier: 'major',
+    label: 'Mesir',
+    countryOrRegion: 'Mesir',
+    highlights: 'Kairo, Piramida Giza & Alexandria',
+    typicalDuration: '2–3 malam',
+    requiresIntlTransitCityTour: true,
+    keywords: 'mesir egypt kairo cairo giza piramida al azhar alexandria',
+  },
+  {
+    id: 'uzbekistan',
+    tier: 'major',
+    label: 'Uzbekistan',
+    countryOrRegion: 'Uzbekistan',
+    highlights: 'Tashkent & Samarkand (Imam Bukhari)',
+    typicalDuration: '2–3 malam',
+    requiresIntlTransitCityTour: true,
+    keywords: 'uzbekistan tashkent samarkand bukhara imam bukhari',
+  },
+  {
+    id: 'maroko_spanyol',
+    tier: 'major',
+    label: 'Maroko & Andalusia',
+    countryOrRegion: 'Maroko & Spanyol',
+    highlights: 'Casablanca, Cordoba & Granada',
+    typicalDuration: '4–5 malam',
+    requiresIntlTransitCityTour: true,
+    keywords: 'maroko morocco spanyol spain andalusia cordoba granada madrid casablanca',
+  },
+
+  // Tier 2 — Singgah Transit & Sorotan Tambahan (Several hours up to 1 night / Saudi Highlight)
+  {
+    id: 'al_ula',
+    tier: 'stopover',
+    label: 'Al-Ula',
+    countryOrRegion: 'Arab Saudi',
+    highlights: 'Madain Saleh (Hegra) & Elephant Rock',
+    typicalDuration: 'Full-day / 1 malam',
+    requiresIntlTransitCityTour: false,
+    keywords: 'al ula al-ula alula hegra madain saleh elephant rock maraya saudi',
+  },
+  {
+    id: 'dubai',
+    tier: 'stopover',
+    label: 'Dubai',
+    countryOrRegion: 'Uni Emirat Arab',
+    highlights: 'Burj Khalifa, Museum of the Future & Creek',
+    typicalDuration: 'Transit 10–20 jam / 1 mlm',
+    requiresIntlTransitCityTour: true,
+    keywords: 'dubai uea uae burj khalifa desert safari emirates',
+  },
+  {
+    id: 'doha',
+    tier: 'stopover',
+    label: 'Doha',
+    countryOrRegion: 'Qatar',
+    highlights: 'Souq Waqif, Katara & Museum of Islamic Art',
+    typicalDuration: 'Transit 8–16 jam',
+    requiresIntlTransitCityTour: true,
+    keywords: 'doha qatar souq waqif katara lusail qatar airways',
+  },
+  {
+    id: 'abu_dhabi',
+    tier: 'stopover',
+    label: 'Abu Dhabi',
+    countryOrRegion: 'Uni Emirat Arab',
+    highlights: 'Masjid Raya Sheikh Zayed & Corniche',
+    typicalDuration: 'Transit 8–18 jam',
+    requiresIntlTransitCityTour: true,
+    keywords: 'abu dhabi uea uae sheikh zayed grand mosque etihad',
+  },
+  {
+    id: 'singapura',
+    tier: 'stopover',
+    label: 'Singapura',
+    countryOrRegion: 'Singapura',
+    highlights: 'Jewel Changi, Masjid Sultan & Merlion',
+    typicalDuration: 'Transit 8–14 jam',
+    requiresIntlTransitCityTour: true,
+    keywords: 'singapura singapore jewel changi kampong glam merlion',
+  },
+  {
+    id: 'haikou',
+    tier: 'stopover',
+    label: 'Haikou',
+    countryOrRegion: 'Tiongkok (Hainan)',
+    highlights: 'Kota Tua Qilou & Masjid Hainan',
+    typicalDuration: 'Transit 12–20 jam / 1 mlm',
+    requiresIntlTransitCityTour: true,
+    keywords: 'haikou hainan china tiongkok qilou transit',
+  },
+  {
+    id: 'muscat',
+    tier: 'stopover',
+    label: 'Muscat',
+    countryOrRegion: 'Oman',
+    highlights: 'Masjid Agung Sultan Qaboos & Muttrah Souq',
+    typicalDuration: 'Transit 8–14 jam',
+    requiresIntlTransitCityTour: true,
+    keywords: 'muscat oman sultan qaboos muttrah oman air',
+  },
+];
+
+export const ALL_MAJOR_PLUS_IDS: PlusMajorDestinationId[] = plusDestinations
+  .filter((d): d is PlusDestinationOption & { id: PlusMajorDestinationId } => d.tier === 'major')
+  .map((d) => d.id);
+
+export const ALL_STOPOVER_PLUS_IDS: PlusStopoverDestinationId[] = plusDestinations
+  .filter((d): d is PlusDestinationOption & { id: PlusStopoverDestinationId } => d.tier === 'stopover')
+  .map((d) => d.id);
 
 

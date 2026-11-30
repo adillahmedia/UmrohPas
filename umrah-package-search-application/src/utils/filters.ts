@@ -1,4 +1,6 @@
 import {
+  ALL_MAJOR_PLUS_IDS,
+  ALL_STOPOVER_PLUS_IDS,
   DISTANCE_MAX,
   DISTANCE_MIN,
   PRICE_MIN,
@@ -10,6 +12,7 @@ import {
   includedLeafLabels,
   madinahHotels,
   makkahHotels,
+  plusDestinations,
   roomTypeOptions,
   travelDaysOptions,
 } from '../data/constants';
@@ -29,8 +32,13 @@ import type {
   IncludedTriState,
   Package,
   PackageCabinUpgrade,
+  PackagePlusUpgrade,
   PackageTokohEntry,
+  PlusDestinationId,
+  PlusMajorDestinationId,
+  PlusStopoverDestinationId,
   PriceFilterValue,
+  ProgramPlusFilterValue,
   RoomType,
   SaudiRoutesFilter,
   SortKey,
@@ -270,10 +278,60 @@ export function normalizeCabinFilter(raw?: Partial<CabinFilterValue>): CabinFilt
   };
 }
 
+export const defaultProgramPlusFilter = (): ProgramPlusFilterValue => ({
+  mode: 'duration',
+  regular: true,
+  majorPlus: true,
+  majorDestinations: [...ALL_MAJOR_PLUS_IDS],
+  stopoverPlus: true,
+  stopoverDestinations: [...ALL_STOPOVER_PLUS_IDS],
+  allowStopoverAddon: false,
+});
+
+export function normalizeProgramPlusFilter(
+  raw?: Partial<ProgramPlusFilterValue>,
+): ProgramPlusFilterValue {
+  const def = defaultProgramPlusFilter();
+  if (!raw) return def;
+
+  const majorDestinations = Array.isArray(raw.majorDestinations)
+    ? raw.majorDestinations.filter((id): id is PlusMajorDestinationId =>
+        ALL_MAJOR_PLUS_IDS.includes(id),
+      )
+    : def.majorDestinations;
+
+  const stopoverDestinations = Array.isArray(raw.stopoverDestinations)
+    ? raw.stopoverDestinations.filter((id): id is PlusStopoverDestinationId =>
+        ALL_STOPOVER_PLUS_IDS.includes(id),
+      )
+    : def.stopoverDestinations;
+
+  const majorPlus = majorDestinations.length > 0 ? Boolean(raw.majorPlus ?? def.majorPlus) : false;
+  const stopoverPlus =
+    stopoverDestinations.length > 0 ? Boolean(raw.stopoverPlus ?? def.stopoverPlus) : false;
+  let regular = Boolean(raw.regular ?? def.regular);
+
+  // Guard: at least 1 program scope must remain active
+  if (!regular && !majorPlus && !stopoverPlus) {
+    regular = true;
+  }
+
+  return {
+    mode: raw.mode ?? def.mode,
+    regular,
+    majorPlus,
+    majorDestinations,
+    stopoverPlus,
+    stopoverDestinations,
+    allowStopoverAddon: Boolean(raw.allowStopoverAddon),
+  };
+}
+
 export const createEmptyFilters = (): Filters => ({
   departureDateStart: '',
   departureDateEnd: '',
   travelDays: [],
+  programPlus: defaultProgramPlusFilter(),
   flightTypes: defaultFlightTypes(),
   airports: [],
   saudiRoutes: defaultSaudiRoutes(),
@@ -1030,6 +1088,138 @@ export function getPackageCabinBadges(
   return badges;
 }
 
+export function getActivePlusDestinationIds(
+  raw?: Partial<ProgramPlusFilterValue>,
+): PlusDestinationId[] {
+  const pf = normalizeProgramPlusFilter(raw);
+  const active: PlusDestinationId[] = [];
+  if (pf.majorPlus) active.push(...pf.majorDestinations);
+  if (pf.stopoverPlus) active.push(...pf.stopoverDestinations);
+  return active;
+}
+
+export function isProgramPlusCustom(raw?: Partial<ProgramPlusFilterValue>): boolean {
+  const pf = normalizeProgramPlusFilter(raw);
+  const allMajor =
+    pf.majorPlus && pf.majorDestinations.length === ALL_MAJOR_PLUS_IDS.length;
+  const allStopover =
+    pf.stopoverPlus && pf.stopoverDestinations.length === ALL_STOPOVER_PLUS_IDS.length;
+  return !(pf.regular && allMajor && allStopover);
+}
+
+export function plusDestRequiresIntlCityTour(id: PlusDestinationId): boolean {
+  return plusDestinations.find((d) => d.id === id)?.requiresIntlTransitCityTour ?? false;
+}
+
+export function hasActiveNonSaudiPlusDestinations(
+  raw?: Partial<ProgramPlusFilterValue>,
+): boolean {
+  return getActivePlusDestinationIds(raw).some((id) => plusDestRequiresIntlCityTour(id));
+}
+
+export function enableIntlCityTourFlightTypes(rawFt: FlightTypes): {
+  nextFlightTypes: FlightTypes;
+  autoActivated: boolean;
+} {
+  const ft = normalizeFlightTypes(rawFt);
+  const alreadyActive = ft.transitInternational && ft.transitInternationalCityTour;
+  if (alreadyActive) {
+    return { nextFlightTypes: ft, autoActivated: false };
+  }
+  return {
+    nextFlightTypes: {
+      ...ft,
+      transitInternational: true,
+      transitInternationalCityTour: true,
+    },
+    autoActivated: true,
+  };
+}
+
+export function describeProgramPlusFilter(raw?: Partial<ProgramPlusFilterValue>): string[] {
+  const pf = normalizeProgramPlusFilter(raw);
+  if (!isProgramPlusCustom(pf)) return [];
+
+  const labelOf = (id: PlusDestinationId) =>
+    plusDestinations.find((d) => d.id === id)?.label ?? id;
+
+  if (pf.regular && !pf.majorPlus && !pf.stopoverPlus) {
+    return ['Umroh Reguler Saja'];
+  }
+
+  const parts: string[] = [];
+  if (pf.regular) parts.push('Reguler');
+
+  if (pf.majorPlus) {
+    if (pf.majorDestinations.length === ALL_MAJOR_PLUS_IDS.length) {
+      parts.push('Plus Utama (Multi-Hari)');
+    } else if (pf.majorDestinations.length <= 2) {
+      parts.push(`Plus ${pf.majorDestinations.map(labelOf).join(', ')}`);
+    } else {
+      parts.push(`Plus Utama (${pf.majorDestinations.length} kota)`);
+    }
+  }
+
+  if (pf.stopoverPlus) {
+    if (pf.stopoverDestinations.length === ALL_STOPOVER_PLUS_IDS.length) {
+      parts.push('Singgah/Sorotan');
+    } else if (pf.stopoverDestinations.length <= 2) {
+      parts.push(`Plus ${pf.stopoverDestinations.map(labelOf).join(', ')}`);
+    } else {
+      parts.push(`Singgah/Sorotan (${pf.stopoverDestinations.length} kota)`);
+    }
+    if (!pf.regular && pf.allowStopoverAddon) {
+      parts.push('+ Add-on');
+    }
+  }
+
+  return parts;
+}
+
+export function matchProgramPlus(
+  raw: Partial<ProgramPlusFilterValue> | undefined,
+  pkg: Package,
+): boolean {
+  const pf = normalizeProgramPlusFilter(raw);
+
+  if (!pkg.plusTour) {
+    if (pf.regular) return true;
+    if (pf.stopoverPlus && pf.allowStopoverAddon) {
+      return (pkg.plusUpgrades ?? []).some((u) =>
+        pf.stopoverDestinations.includes(u.destinationId),
+      );
+    }
+    return false;
+  }
+
+  if (pkg.plusTour.tier === 'major') {
+    return (
+      pf.majorPlus &&
+      pf.majorDestinations.includes(pkg.plusTour.destinationId as PlusMajorDestinationId)
+    );
+  }
+
+  return (
+    pf.stopoverPlus &&
+    pf.stopoverDestinations.includes(pkg.plusTour.destinationId as PlusStopoverDestinationId)
+  );
+}
+
+export function getPackagePlusAddonBadges(
+  raw: Partial<ProgramPlusFilterValue> | undefined,
+  pkg: Package,
+): { label: string; addonIdr: number; note: string }[] {
+  const pf = normalizeProgramPlusFilter(raw);
+  if (pkg.plusTour || !pf.stopoverPlus || !pf.allowStopoverAddon) return [];
+  return (pkg.plusUpgrades ?? [])
+    .filter((u: PackagePlusUpgrade) => pf.stopoverDestinations.includes(u.destinationId))
+    .map((u) => ({
+      label: plusDestinations.find((d) => d.id === u.destinationId)?.label ?? u.destinationId,
+      addonIdr: u.addonIdr,
+      note: u.note,
+    }));
+}
+
 export function filterPackages(filters: Filters, packages: Package[]): Package[] {
   const transitAllowed = allowedTransitTypes(filters.flightTypes);
   const routeAllowed = allowedSaudiRoutes(filters.saudiRoutes);
@@ -1049,6 +1239,7 @@ export function filterPackages(filters: Filters, packages: Package[]): Package[]
       });
       if (!match) return false;
     }
+    if (!matchProgramPlus(filters.programPlus, pkg)) return false;
     if (transitAllowed && !transitAllowed.includes(pkg.transitType)) return false;
     if (activeAirlines.length > 0 && !activeAirlines.includes(pkg.aircraft)) return false;
     if (!matchCabin(filters.cabin, pkg)) return false;
@@ -1184,6 +1375,21 @@ export function getActiveChips(filters: Filters, lookup: { airport: (c: string) 
       label: 'Durasi',
       value: filters.travelDays.map((d) => d.replace('-', '–')).join(', ') + ' hari',
       clear: (f) => ({ ...f, travelDays: [] }),
+    });
+  }
+  const programDesc = describeProgramPlusFilter(filters.programPlus);
+  if (programDesc.length > 0) {
+    chips.push({
+      id: 'programPlus',
+      label: 'Program',
+      value: programDesc.join(' · '),
+      clear: (f) => ({
+        ...f,
+        programPlus: {
+          ...defaultProgramPlusFilter(),
+          mode: normalizeProgramPlusFilter(f.programPlus).mode,
+        },
+      }),
     });
   }
   if (filters.departureDateStart && filters.departureDateEnd) {

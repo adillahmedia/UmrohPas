@@ -3,10 +3,12 @@ import {
   ArrowUpRight,
   Banknote,
   Check,
+  Compass,
   MapPin,
   MessageCircle,
   Phone,
   Plane,
+  Sparkles,
   Star,
   User,
   UserCheck,
@@ -19,6 +21,7 @@ import {
   cabinCoverageLabels,
   convertToIdr,
   includedLeafLabels,
+  plusDestinations,
   roomTypeOptions,
 } from '../data/constants';
 import type { IncludedLeafKey, Package, PriceFilterValue } from '../types';
@@ -83,6 +86,43 @@ export function PackageModal({ pkg, onClose, priceFilter }: Props) {
         </div>
 
         <div className="space-y-6 overflow-y-auto p-6">
+          {pkg.plusTour && (
+            <section>
+              <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900">
+                {pkg.plusTour.tier === 'major' ? (
+                  <Sparkles className="h-4 w-4 text-indigo-600" />
+                ) : (
+                  <Compass className="h-4 w-4 text-sky-600" />
+                )}
+                <span>
+                  {pkg.plusTour.tier === 'major'
+                    ? 'Program Utama: Umroh Plus (Multi-Hari)'
+                    : 'Program Sorotan: Tur Singgah / Ekskursi Plus'}
+                </span>
+              </h3>
+              <div
+                className={cn(
+                  'rounded-lg border p-4 text-sm',
+                  pkg.plusTour.tier === 'major'
+                    ? 'border-indigo-200 bg-indigo-50/60'
+                    : 'border-sky-200 bg-sky-50/60',
+                )}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold text-slate-900">{pkg.plusTour.titleLabel}</p>
+                  <span className="rounded-md bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+                    {pkg.plusTour.durationSummary}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-700">{pkg.plusTour.citiesSummary}</p>
+                <p className="mt-1.5 text-xs font-medium text-emerald-800">
+                  Alokasi ibadah di Arab Saudi: {pkg.plusTour.saudiDays} hari dari total{' '}
+                  {pkg.travelDays} hari perjalanan
+                </p>
+              </div>
+            </section>
+          )}
+
           <section>
             <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold text-slate-900">
               <Plane className="h-4 w-4 text-emerald-600" /> Jadwal & Penerbangan
@@ -212,13 +252,35 @@ export function PackageModal({ pkg, onClose, priceFilter }: Props) {
             </ul>
           </section>
 
-          {pkg.upgradeableItems && Object.keys(pkg.upgradeableItems).length > 0 && (
+          {((pkg.upgradeableItems && Object.keys(pkg.upgradeableItems).length > 0) ||
+            (pkg.plusUpgrades && pkg.plusUpgrades.length > 0)) && (
             <section>
               <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                 <ArrowUpRight className="h-4 w-4 text-amber-600" /> Opsi Upgrade / Add-on (Biaya Tambahan)
               </h3>
               <ul className="grid gap-2 sm:grid-cols-2">
-                {(Object.entries(pkg.upgradeableItems) as [IncludedLeafKey, number][]).map(
+                {(pkg.plusUpgrades ?? []).map((pu) => {
+                  const destLabel =
+                    plusDestinations.find((d) => d.id === pu.destinationId)?.label ??
+                    pu.destinationId;
+                  return (
+                    <li
+                      key={`plus-upg-${pu.destinationId}`}
+                      className="flex flex-col justify-between gap-1 rounded-md border border-dashed border-amber-400 bg-amber-50/75 px-3 py-2 text-xs text-slate-800 sm:col-span-2 sm:flex-row sm:items-center"
+                    >
+                      <div>
+                        <span className="font-semibold text-slate-900">
+                          Ekskursi Plus {destLabel}
+                        </span>
+                        <span className="block text-[11px] text-slate-600">{pu.note}</span>
+                      </div>
+                      <span className="shrink-0 font-semibold text-amber-800">
+                        + {formatRupiah(pu.addonIdr)} / pax
+                      </span>
+                    </li>
+                  );
+                })}
+                {(Object.entries(pkg.upgradeableItems ?? {}) as [IncludedLeafKey, number][]).map(
                   ([key, addonIdr]) => (
                     <li
                       key={key}

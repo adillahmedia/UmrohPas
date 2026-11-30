@@ -11,7 +11,7 @@ import {
   PlaneTakeoff,
   Users,
 } from 'lucide-react';
-import { airports, madinahHotels, makkahHotels, travelDaysOptions } from '../data/constants';
+import { airports, madinahHotels, makkahHotels } from '../data/constants';
 import { EARLIEST_DEPARTURE } from '../data/packages';
 import type { Filters } from '../types';
 import { cn } from '../utils/cn';
@@ -27,6 +27,7 @@ import {
   includedFilterCount,
   isCabinCustom,
   isPriceCustom,
+  isProgramPlusCustom,
   normalizeIncludedFilter,
   normalizePriceFilter,
   normalizeTokohFilter,
@@ -35,6 +36,7 @@ import {
 } from '../utils/filters';
 import { AirlineCabinFilter } from './AirlineCabinFilter';
 import { DateRangePicker } from './DateRangePicker';
+import { DurationProgramFilter } from './DurationProgramFilter';
 import { FilterSection } from './FilterSection';
 import { FlightTypeSelector } from './FlightTypeSelector';
 import { HotelFilter, HotelFilterBody, HotelModeTabs } from './HotelFilter';
@@ -112,37 +114,21 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
       ? 'Pilih minimal satu bandara keberangkatan'
       : undefined;
   const routeEmpty = routeCount === 0;
-
-  const toggleDays = (v: string) =>
-    set({ travelDays: filters.travelDays.includes(v) ? filters.travelDays.filter((d) => d !== v) : [...filters.travelDays, v] });
+  const durationAndProgramCount =
+    filters.travelDays.length + (isProgramPlusCustom(filters.programPlus) ? 1 : 0);
 
   const icon = 'h-4 w-4';
 
   return (
     <div className={cn(sidebar ? '' : 'grid gap-4 md:grid-cols-2')}>
-      <FilterSection icon={<Clock className={icon} />} label="Durasi Perjalanan" count={filters.travelDays.length} defaultOpen={open(filters.travelDays.length, true)} variant={sectionVariant}>
-        <div className={cn('grid grid-cols-2 gap-2', !sidebar && 'md:grid-cols-3')}>
-          {travelDaysOptions.map((o) => {
-            const on = filters.travelDays.includes(o.value);
-            return (
-              <button
-                key={o.value}
-                type="button"
-                aria-pressed={on}
-                onClick={() => toggleDays(o.value)}
-                className={cn(
-                  'rounded-md border px-3 py-2 text-sm font-medium whitespace-nowrap transition',
-                  !sidebar && 'md:px-2 md:text-xs lg:px-3 lg:text-sm',
-                  on
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
-                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-                )}
-              >
-                {o.label}
-              </button>
-            );
-          })}
-        </div>
+      <FilterSection
+        icon={<Clock className={icon} />}
+        label="Durasi & Program"
+        count={durationAndProgramCount}
+        defaultOpen={open(durationAndProgramCount, true)}
+        variant={sectionVariant}
+      >
+        <DurationProgramFilter filters={filters} onChange={onChange} sidebar={sidebar} />
       </FilterSection>
 
       <FilterSection icon={<CalendarDays className={icon} />} label="Tanggal Keberangkatan" count={dateCount} defaultOpen={open(dateCount, true)} variant={sectionVariant}>

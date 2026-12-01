@@ -15,6 +15,7 @@ import { MultiSelect, type Option } from './MultiSelect';
 interface AirlineCabinFilterProps {
   filters: Filters;
   onChange: (next: Filters) => void;
+  simpleMode?: boolean;
 }
 
 const SUB_TABS: { key: AirlineCabinSubMode; label: string; icon: typeof Plane }[] = [
@@ -22,8 +23,11 @@ const SUB_TABS: { key: AirlineCabinSubMode; label: string; icon: typeof Plane }[
   { key: 'cabin', label: 'Kelas Kabin', icon: Armchair },
 ];
 
-export function AirlineCabinFilter({ filters, onChange }: AirlineCabinFilterProps) {
+export function AirlineCabinFilter({ filters, onChange, simpleMode = false }: AirlineCabinFilterProps) {
   const cf = normalizeCabinFilter(filters.cabin);
+  const visibleCabinOptions = simpleMode
+    ? cabinClassOptions.filter((option) => option.value !== 'first_jet')
+    : cabinClassOptions;
   const mode = cf.mode;
   const activeAirlines = useMemo(() => getActiveAirlines(filters), [filters]);
   const shadowAirlineCount = Math.max(0, filters.aircrafts.length - activeAirlines.length);
@@ -225,7 +229,7 @@ export function AirlineCabinFilter({ filters, onChange }: AirlineCabinFilterProp
             </div>
 
             <div className="space-y-1.5">
-              {cabinClassOptions.map((opt) => {
+              {visibleCabinOptions.map((opt) => {
                 const selected = cf.classes.includes(opt.value);
                 const isOnlySelected = selected && cf.classes.length === 1;
                 const isLuxury = opt.value === 'first_jet';
@@ -307,116 +311,119 @@ export function AirlineCabinFilter({ filters, onChange }: AirlineCabinFilterProp
           {premiumSelected && (
             <div className="space-y-2.5 rounded-xl border border-stone-200/90 bg-stone-50/75 p-2.5">
               {/* Cakupan Rute Non-Economy */}
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-1.5">
-                  <span className="text-[11px] font-semibold text-stone-700">
-                    Cakupan Rute Non-Economy
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowCoverageInfo((v) => !v)}
-                    aria-expanded={showCoverageInfo}
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium transition',
-                      showCoverageInfo
-                        ? 'bg-emerald-100 text-emerald-900'
-                        : 'bg-stone-200/70 text-stone-600 hover:bg-stone-200 hover:text-stone-900',
-                    )}
-                  >
-                    <Info className="h-3 w-3" />
-                    <span>Info Rute</span>
-                  </button>
-                </div>
-
-                {showCoverageInfo && (
-                  <div className="mb-2 space-y-1 rounded-lg border border-emerald-200/80 bg-white p-2.5 text-[11px] leading-relaxed text-stone-600">
-                    <p>
-                      <strong className="font-semibold text-stone-800">Full Internasional PP:</strong>{' '}
-                      Seluruh segmen internasional pergi-pulang memakai kabin Business / First. Untuk
-                      keberangkatan daerah via hub domestik, kabin feeder domestik menyesuaikan armada
-                      maskapai (ditampilkan transparan pada detail paket).
-                    </p>
-                    <p>
-                      <strong className="font-semibold text-stone-800">Sebagian Rute / Kombinasi:</strong>{' '}
-                      Kabin non-Economy hanya pada segmen tertentu (mis. leg jauh CGK–Dubai/Istanbul
-                      atau kepulangan saja) dengan harga lebih hemat.
-                    </p>
-                    <p className="text-[10.5px] text-stone-500">
-                      Catatan: Kelas kursi <strong>Kereta Cepat Haramain</strong> diatur terpisah dari
-                      kelas kabin pesawat.
-                    </p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleCoverage('fullIntl')}
-                    className={cn(
-                      'flex items-start gap-2 rounded-lg border p-2 text-left transition',
-                      cf.fullIntl
-                        ? 'border-emerald-600/70 bg-white text-emerald-950 shadow-xs'
-                        : 'border-stone-200 bg-white/60 text-stone-600 hover:border-stone-300',
-                    )}
-                  >
-                    <span
+              {!simpleMode && (
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-1.5">
+                    <span className="text-[11px] font-semibold text-stone-700">
+                      Cakupan Rute Non-Economy
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowCoverageInfo((v) => !v)}
+                      aria-expanded={showCoverageInfo}
                       className={cn(
-                        'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition',
+                        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium transition',
+                        showCoverageInfo
+                          ? 'bg-emerald-100 text-emerald-900'
+                          : 'bg-stone-200/70 text-stone-600 hover:bg-stone-200 hover:text-stone-900',
+                      )}
+                    >
+                      <Info className="h-3 w-3" />
+                      <span>Info Rute</span>
+                    </button>
+                  </div>
+
+                  {showCoverageInfo && (
+                    <div className="mb-2 space-y-1 rounded-lg border border-emerald-200/80 bg-white p-2.5 text-[11px] leading-relaxed text-stone-600">
+                      <p>
+                        <strong className="font-semibold text-stone-800">Full Internasional PP:</strong>{' '}
+                        Seluruh segmen internasional pergi-pulang memakai kabin Business / First. Untuk
+                        keberangkatan daerah via hub domestik, kabin feeder domestik menyesuaikan armada
+                        maskapai (ditampilkan transparan pada detail paket).
+                      </p>
+                      <p>
+                        <strong className="font-semibold text-stone-800">Sebagian Rute / Kombinasi:</strong>{' '}
+                        Kabin non-Economy hanya pada segmen tertentu (mis. leg jauh CGK–Dubai/Istanbul
+                        atau kepulangan saja) dengan harga lebih hemat.
+                      </p>
+                      <p className="text-[10.5px] text-stone-500">
+                        Catatan: Kelas kursi <strong>Kereta Cepat Haramain</strong> diatur terpisah dari
+                        kelas kabin pesawat.
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleCoverage('fullIntl')}
+                      className={cn(
+                        'flex items-start gap-2 rounded-lg border p-2 text-left transition',
                         cf.fullIntl
-                          ? 'border-emerald-700 bg-emerald-700 text-white'
-                          : 'border-stone-300 bg-white',
+                          ? 'border-emerald-600/70 bg-white text-emerald-950 shadow-xs'
+                          : 'border-stone-200 bg-white/60 text-stone-600 hover:border-stone-300',
                       )}
                     >
-                      {cf.fullIntl && <Check className="h-3 w-3 stroke-[2.75]" />}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[11.5px] font-semibold leading-tight">
-                        Full Internasional PP
+                      <span
+                        className={cn(
+                          'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition',
+                          cf.fullIntl
+                            ? 'border-emerald-700 bg-emerald-700 text-white'
+                            : 'border-stone-300 bg-white',
+                        )}
+                      >
+                        {cf.fullIntl && <Check className="h-3 w-3 stroke-[2.75]" />}
                       </span>
-                      <span className="mt-0.5 block text-[10.5px] leading-snug text-stone-500">
-                        Utuh pergi-pulang internasional
+                      <span className="min-w-0">
+                        <span className="block text-[11.5px] font-semibold leading-tight">
+                          Full Internasional PP
+                        </span>
+                        <span className="mt-0.5 block text-[10.5px] leading-snug text-stone-500">
+                          Utuh pergi-pulang internasional
+                        </span>
                       </span>
-                    </span>
-                  </button>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => toggleCoverage('partialIntl')}
-                    className={cn(
-                      'flex items-start gap-2 rounded-lg border p-2 text-left transition',
-                      cf.partialIntl
-                        ? 'border-emerald-600/70 bg-white text-emerald-950 shadow-xs'
-                        : 'border-stone-200 bg-white/60 text-stone-600 hover:border-stone-300',
-                    )}
-                  >
-                    <span
+                    <button
+                      type="button"
+                      onClick={() => toggleCoverage('partialIntl')}
                       className={cn(
-                        'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition',
+                        'flex items-start gap-2 rounded-lg border p-2 text-left transition',
                         cf.partialIntl
-                          ? 'border-emerald-700 bg-emerald-700 text-white'
-                          : 'border-stone-300 bg-white',
+                          ? 'border-emerald-600/70 bg-white text-emerald-950 shadow-xs'
+                          : 'border-stone-200 bg-white/60 text-stone-600 hover:border-stone-300',
                       )}
                     >
-                      {cf.partialIntl && <Check className="h-3 w-3 stroke-[2.75]" />}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[11.5px] font-semibold leading-tight">
-                        Sebagian Rute / Kombinasi
+                      <span
+                        className={cn(
+                          'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition',
+                          cf.partialIntl
+                            ? 'border-emerald-700 bg-emerald-700 text-white'
+                            : 'border-stone-300 bg-white',
+                        )}
+                      >
+                        {cf.partialIntl && <Check className="h-3 w-3 stroke-[2.75]" />}
                       </span>
-                      <span className="mt-0.5 block text-[10.5px] leading-snug text-stone-500">
-                        Leg jauh / salah satu arah
+                      <span className="min-w-0">
+                        <span className="block text-[11.5px] font-semibold leading-tight">
+                          Sebagian Rute / Kombinasi
+                        </span>
+                        <span className="mt-0.5 block text-[10.5px] leading-snug text-stone-500">
+                          Leg jauh / salah satu arah
+                        </span>
                       </span>
-                    </span>
-                  </button>
+                    </button>
+                  </div>
+
+                  {minCoverageWarn && (
+                    <div className="mt-1.5 flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-900">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                      <span>Minimal satu cakupan rute harus aktif.</span>
+                    </div>
+                  )}
                 </div>
 
-                {minCoverageWarn && (
-                  <div className="mt-1.5 flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-900">
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-                    <span>Minimal satu cakupan rute harus aktif.</span>
-                  </div>
-                )}
-              </div>
+              )}
 
               {/* Divider */}
               <div className="border-t border-stone-200/80" />

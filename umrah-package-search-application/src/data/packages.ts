@@ -280,14 +280,14 @@ const UMUM_FULL: IncludedLeafKey[] = [
   'handling',
   'tur_makkah_madinah',
 ];
-const EQUIP_FULL: IncludedLeafKey[] = ['koper_besar', 'koper_kabin', 'seragam'];
+const EQUIP_FULL: IncludedLeafKey[] = ['koper_besar', 'koper_kabin', 'seragam_batik'];
 
 export const allPackages: Package[] = [
   make({
     id: '1', brand: 0, date: '2026-03-15', days: 9, transit: 'direct', airport: 'CGK', route: 0,
     aircraft: 'Garuda Indonesia', mk: 'Pullman Zamzam Makkah', md: 'The Oberoi Madinah',
     price: 35_000_000, rating: 4.8, promo: true,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'kereta_haramain', 'al_baik'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'kereta_haramain', 'al_baik', 'bantal_leher', 'buku_tuntunan'],
     upgrades: { tur_thoif: 650_000, kuliner_arab: 350_000 },
     accompanyingTokohIds: ['khalid_basalamah'],
     cabin: {
@@ -306,7 +306,7 @@ export const allPackages: Package[] = [
     id: '2', brand: 1, date: '2026-03-22', days: 12, transit: INT_C, via: ['Dubai', 'Uni Emirat Arab'], airport: 'CGK', route: 0,
     aircraft: 'Emirates', mk: 'Fairmont Makkah Clock Royal Tower', md: 'The Ritz-Carlton Madinah',
     price: 3_600, currency: 'USD', rating: 4.9,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'kuliner_arab', 'bantal_leher', 'syal', 'tas_multifungsi', 'buku_tuntunan'],
     upgrades: { tur_jeddah_khaybar: 550_000 },
     plusTour: {
       destinationId: 'dubai',
@@ -345,7 +345,7 @@ export const allPackages: Package[] = [
     id: '3', brand: 2, date: '2026-03-28', days: 9, transit: 'direct', airport: 'SUB', route: 1,
     aircraft: 'Saudia Airlines', mk: 'Swissotel Makkah', md: 'Anwar Al Madinah Movenpick',
     price: 38_500_000, rating: 4.6,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'kereta_haramain', 'tur_thoif'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'kereta_haramain', 'tur_thoif', 'tas_sandal', 'buku_tuntunan'],
     upgrades: { al_baik: 150_000, kuliner_arab: 350_000 },
     cabin: {
       baseClass: 'economy',
@@ -363,7 +363,7 @@ export const allPackages: Package[] = [
     id: '4', brand: 3, date: '2026-04-05', days: 10, transit: DOM_N, via: ['Jakarta', 'Indonesia'], airport: 'KNO', route: 0,
     aircraft: 'Garuda Indonesia', mk: 'Hilton Suites Makkah', md: 'Pullman Zamzam Madinah',
     price: 46_000_000, rating: 4.5, promo: true,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'al_baik', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'al_baik', 'kuliner_arab', 'bantal_leher', 'tas_multifungsi'],
     upgrades: { kereta_haramain: 950_000, tur_thoif: 650_000 },
     cabin: {
       baseClass: 'economy',
@@ -381,7 +381,7 @@ export const allPackages: Package[] = [
     id: '5', brand: 4, date: '2026-04-12', days: 12, transit: INT_X, via: ['Doha', 'Qatar'], airport: 'UPG', route: 0,
     aircraft: 'Qatar Airways', mk: 'Anjum Hotel Makkah', md: 'Dar Al Hijra InterContinental',
     price: 8_500, currency: 'SAR', rating: 4.4,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'tur_thoif', 'al_baik'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'tur_thoif', 'al_baik', 'syal', 'tas_multifungsi', 'mukena_akhwat'],
     upgrades: { kereta_haramain: 950_000, tur_jeddah_khaybar: 550_000 },
     plusUpgrades: [
       {
@@ -407,7 +407,7 @@ export const allPackages: Package[] = [
     id: '6', brand: 5, date: '2026-04-19', days: 9, transit: 'direct', airport: 'CGK', route: 2,
     aircraft: 'Saudia Airlines', mk: 'Raffles Makkah Palace', md: 'Shaza Al Madina',
     price: 3_200, currency: 'USD', rating: 4.9,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_jeddah_khaybar', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_jeddah_khaybar', 'kuliner_arab', 'bantal_leher', 'tas_sandal', 'buku_tuntunan'],
     upgrades: { tur_thoif: 650_000 },
     plusUpgrades: [
       {
@@ -433,7 +433,7 @@ export const allPackages: Package[] = [
     id: '7', brand: 6, date: '2026-04-26', days: 15, transit: INT_C, via: ['Istanbul', 'Turki'], airport: 'CGK', route: 0,
     aircraft: 'Turkish Airlines', mk: 'Jabal Omar Hyatt Regency', md: 'Crowne Plaza Madinah',
     price: 47_500_000, rating: 4.7,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'syal', 'tas_multifungsi', 'buku_tuntunan', 'mukena_akhwat'],
     upgrades: { kuliner_arab: 350_000 },
     plusTour: {
       destinationId: 'turki',
@@ -460,21 +460,21 @@ export const allPackages: Package[] = [
     id: '8', brand: 7, date: '2026-05-03', days: 8, transit: 'direct', airport: 'CGK', route: 0,
     aircraft: 'Lion Air', mk: 'Elaf Kinda Hotel', md: 'Madinah Hilton',
     price: 28_900_000, rating: 4.2, promo: true,
-    included: ['visa', 'siskopatuh', 'zamzam_5l', 'muthowwif', 'handling', 'tur_makkah_madinah', 'koper_besar', 'seragam', 'makan_full_board', 'al_baik'],
+    included: ['visa', 'siskopatuh', 'zamzam_5l', 'muthowwif', 'handling', 'tur_makkah_madinah', 'koper_besar', 'seragam_gamis', 'makan_full_board', 'al_baik', 'tas_multifungsi', 'buku_tuntunan'],
     upgrades: { koper_kabin: 350_000, kereta_haramain: 950_000, tur_thoif: 600_000 },
   }),
   make({
     id: '9', brand: 8, date: '2026-05-10', days: 12, transit: DOM_X, via: ['Jakarta', 'Indonesia'], airport: 'SOC', route: 1,
     aircraft: 'Batik Air', mk: 'Al Marwa Rayhaan by Rotana', md: 'Frontel Al Harithia',
     price: 31_800_000, rating: 4.3,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'tur_thoif', 'al_baik'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'tur_thoif', 'al_baik', 'bantal_leher', 'ransel_premium'],
     upgrades: { kereta_haramain: 950_000, kuliner_arab: 300_000 },
   }),
   make({
     id: '10', brand: 9, date: '2026-05-17', days: 16, transit: INT_X, via: ['Abu Dhabi', 'Uni Emirat Arab'], airport: 'SUB', route: 0,
     aircraft: 'Etihad Airways', mk: 'Voco Makkah', md: 'Elaf Taiba Hotel',
     price: 39_900_000, rating: 4.5,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'kuliner_arab', 'syal', 'tas_multifungsi', 'mukena_akhwat'],
     upgrades: { tur_thoif: 650_000, tur_jeddah_khaybar: 550_000 },
     plusUpgrades: [
       {
@@ -500,7 +500,7 @@ export const allPackages: Package[] = [
     id: '11', brand: 10, date: '2026-05-24', days: 9, transit: 'direct', airport: 'KJT', route: 0,
     aircraft: 'Garuda Indonesia', mk: 'Makkah Millennium Hotel', md: 'Millennium Taiba',
     price: 33_700_000, rating: 4.4,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'tur_thoif'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'tur_thoif', 'bantal_leher', 'tas_sandal'],
     upgrades: { kereta_haramain: 950_000, al_baik: 150_000 },
     cabin: {
       baseClass: 'economy',
@@ -518,14 +518,14 @@ export const allPackages: Package[] = [
     id: '12', brand: 11, date: '2026-06-02', days: 14, transit: DOM_N, via: ['Jakarta', 'Indonesia'], airport: 'PKU', route: 1,
     aircraft: 'Citilink', mk: 'Al Kiswah Towers', md: 'Dallah Taibah Hotel',
     price: 26_500_000, rating: 4.0,
-    included: ['visa', 'siskopatuh', 'zamzam_5l', 'muthowwif', 'handling', 'tur_makkah_madinah', 'koper_kabin', 'seragam', 'makan_full_board', 'al_baik'],
+    included: ['visa', 'siskopatuh', 'zamzam_5l', 'muthowwif', 'handling', 'tur_makkah_madinah', 'koper_kabin', 'seragam_rompi', 'makan_full_board', 'al_baik', 'buku_tuntunan', 'tas_multifungsi'],
     upgrades: { koper_besar: 650_000, tur_thoif: 600_000 },
   }),
   make({
     id: '13', brand: 12, date: '2026-06-09', days: 20, transit: INT_C, via: ['Muscat', 'Oman'], airport: 'BTH', route: 0,
     aircraft: 'Oman Air', mk: 'Dar Al Eiman Royal', md: 'Al Eiman Taibah',
     price: 34_200_000, rating: 4.3,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'tur_thoif', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'tur_thoif', 'kuliner_arab', 'bantal_leher', 'syal', 'ransel_premium', 'buku_tuntunan'],
     upgrades: { kereta_haramain: 950_000, tur_jeddah_khaybar: 550_000 },
     plusTour: {
       destinationId: 'muscat',
@@ -559,20 +559,20 @@ export const allPackages: Package[] = [
     aircraft: 'Lion Air', mk: 'Emaar Al Khalil Hotel', md: 'Nozol Royal Inn',
     price: 24_800_000, rating: 3.9, promo: true,
     included: ['visa', 'siskopatuh', 'muthowwif', 'handling', 'tur_makkah_madinah', 'makan_spesifik'],
-    upgrades: { koper_besar: 650_000, koper_kabin: 350_000, seragam: 250_000, makan_full_board: 1_350_000, tur_thoif: 600_000 },
+    upgrades: { koper_besar: 650_000, koper_kabin: 350_000, seragam_gamis: 250_000, makan_full_board: 1_350_000, tur_thoif: 600_000, bantal_leher: 150_000, tas_multifungsi: 200_000, buku_tuntunan: 100_000 },
   }),
   make({
     id: '15', brand: 14, date: '2026-06-23', days: 25, transit: DOM_X, via: ['Jakarta', 'Indonesia'], airport: 'PLM', route: 4,
     aircraft: 'Citilink', mk: 'Grand Makkah Hotel', md: 'Mawaddah Al Madinah',
     price: 29_500_000, rating: 4.1,
-    included: ['visa', 'siskopatuh', 'zamzam_5l', 'muthowwif', 'tour_leader', 'handling', 'tur_makkah_madinah', ...EQUIP_FULL, 'makan_spesifik', 'al_baik'],
+    included: ['visa', 'siskopatuh', 'zamzam_5l', 'muthowwif', 'tour_leader', 'handling', 'tur_makkah_madinah', ...EQUIP_FULL, 'makan_spesifik', 'al_baik', 'bantal_leher', 'tas_multifungsi'],
     upgrades: { makan_full_board: 1_800_000, tur_thoif: 600_000 },
   }),
   make({
     id: '16', brand: 15, date: '2026-07-01', days: 12, transit: DOM_N, via: ['Surabaya', 'Indonesia'], airport: 'DPS', route: 0,
     aircraft: 'Lion Air', mk: 'Al Ghufran Safwa', md: 'Rawdat Al Aqeeq',
     price: 27_900_000, rating: 3.8,
-    included: ['visa', 'siskopatuh', 'zamzam_5l', 'muthowwif', 'handling', 'tur_makkah_madinah', 'koper_besar', 'seragam', 'makan_full_board'],
+    included: ['visa', 'siskopatuh', 'zamzam_5l', 'muthowwif', 'handling', 'tur_makkah_madinah', 'koper_besar', 'seragam_jaket', 'makan_full_board', 'bantal_leher', 'tas_sandal'],
     upgrades: { koper_kabin: 350_000, kereta_haramain: 950_000 },
   }),
   make({
@@ -580,20 +580,20 @@ export const allPackages: Package[] = [
     aircraft: 'Qatar Airways', mk: 'Al Shohada Hotel', md: 'Sultan Inn Madinah',
     price: 7_600, currency: 'SAR', rating: 4.0,
     included: ['visa', 'siskopatuh', 'zamzam_5l', 'muthowwif', 'tour_leader', 'handling', 'koper_besar', 'koper_kabin', 'makan_spesifik'],
-    upgrades: { seragam: 250_000, makan_full_board: 2_200_000, tur_thoif: 650_000 },
+    upgrades: { seragam_rompi: 250_000, makan_full_board: 2_200_000, tur_thoif: 650_000, syal: 120_000, ransel_premium: 450_000 },
   }),
   make({
     id: '18', brand: 17, date: '2026-07-15', days: 9, transit: 'direct', airport: 'HLP', route: 0,
     aircraft: 'Saudia Airlines', mk: 'Kudai Apartment Makkah', md: 'Taiba Furnished Apartments',
     price: 22_500_000, rating: 3.7, promo: true,
     included: ['visa', 'siskopatuh', 'muthowwif', 'handling'],
-    upgrades: { koper_besar: 650_000, koper_kabin: 350_000, seragam: 250_000, makan_spesifik: 850_000, makan_full_board: 1_500_000 },
+    upgrades: { koper_besar: 650_000, koper_kabin: 350_000, seragam_jaket: 250_000, makan_spesifik: 850_000, makan_full_board: 1_500_000, bantal_leher: 150_000, tas_multifungsi: 180_000, mukena_akhwat: 220_000 },
   }),
   make({
     id: '19', brand: 18, date: '2026-07-22', days: 11, transit: INT_C, via: ['Dubai', 'Uni Emirat Arab'], airport: 'KNO', route: 1,
     aircraft: 'Emirates', mk: 'Conrad Makkah', md: 'Saja Al Madinah',
     price: 44_800_000, rating: 4.6,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'kuliner_arab', 'syal', 'tas_multifungsi', 'buku_tuntunan'],
     upgrades: { tur_thoif: 650_000, tur_jeddah_khaybar: 550_000 },
     plusTour: {
       destinationId: 'dubai',
@@ -633,13 +633,13 @@ export const allPackages: Package[] = [
     aircraft: 'Garuda Indonesia', mk: 'Wadi Al Safa Hotel', md: 'Quba Budget Hotel',
     price: 23_900_000, rating: 3.6,
     included: ['visa', 'siskopatuh', 'muthowwif', 'handling', 'makan_spesifik'],
-    upgrades: { koper_besar: 650_000, koper_kabin: 350_000, seragam: 250_000, makan_full_board: 1_650_000 },
+    upgrades: { koper_besar: 650_000, koper_kabin: 350_000, seragam_batik: 250_000, makan_full_board: 1_650_000, bantal_leher: 150_000, tas_multifungsi: 200_000, buku_tuntunan: 100_000, syal: 120_000 },
   }),
   make({
     id: '21', brand: 0, date: '2026-04-10', days: 9, transit: 'direct', airport: 'CGK', route: 0,
     aircraft: 'Saudia Airlines', mk: 'InterContinental Dar Al Tawheed', md: 'The Oberoi Madinah',
     price: 4_200, currency: 'USD', rating: 5.0,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab', 'bantal_leher', 'buku_tuntunan', 'tas_sandal'],
     plusUpgrades: [
       {
         destinationId: 'al_ula',
@@ -664,7 +664,7 @@ export const allPackages: Package[] = [
     id: '22', brand: 5, date: '2026-05-02', days: 12, transit: 'direct', airport: 'CGK', route: 1,
     aircraft: 'Saudia Airlines', mk: 'InterContinental Dar Al Tawheed', md: 'The Ritz-Carlton Madinah',
     price: 6_800, currency: 'USD', rating: 5.0,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab', 'syal', 'tas_multifungsi', 'mukena_akhwat'],
     plusTour: {
       destinationId: 'al_ula',
       tier: 'stopover',
@@ -692,7 +692,7 @@ export const allPackages: Package[] = [
     id: '23', brand: 3, date: '2026-04-15', days: 9, transit: 'direct', airport: 'CGK', route: 0,
     aircraft: 'Garuda Indonesia', mk: 'Raffles Makkah Palace', md: 'The Oberoi Madinah',
     price: 68_500_000, rating: 4.9,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab', 'bantal_leher', 'tas_multifungsi'],
     plusUpgrades: [
       {
         destinationId: 'al_ula',
@@ -710,7 +710,7 @@ export const allPackages: Package[] = [
     id: '24', brand: 6, date: '2026-05-08', days: 12, transit: INT_C, via: ['Istanbul', 'Turki'], airport: 'CGK', route: 0,
     aircraft: 'Turkish Airlines', mk: 'Swissotel Makkah', md: 'Pullman Zamzam Madinah',
     price: 54_500_000, rating: 4.7, promo: true,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'syal', 'ransel_premium', 'buku_tuntunan'],
     plusTour: {
       destinationId: 'turki',
       tier: 'major',
@@ -729,7 +729,7 @@ export const allPackages: Package[] = [
     id: '25', brand: 3, date: '2026-05-20', days: 10, transit: 'direct', airport: 'HLP', route: 0,
     aircraft: 'Saudia Airlines', mk: 'Raffles Makkah Palace', md: 'The Ritz-Carlton Madinah',
     price: 9_600, currency: 'USD', rating: 5.0,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'kuliner_arab', 'tas_sandal', 'mukena_akhwat'],
     plusTour: {
       destinationId: 'al_ula',
       tier: 'stopover',
@@ -748,7 +748,7 @@ export const allPackages: Package[] = [
     id: '26', brand: 4, date: '2026-04-18', days: 14, transit: INT_C, via: ['Doha', 'Qatar'], airport: 'CGK', route: 1,
     aircraft: 'Qatar Airways', mk: 'Swissotel Makkah', md: 'Anwar Al Madinah Movenpick',
     price: 52_900_000, rating: 4.8,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'bantal_leher', 'syal', 'tas_multifungsi'],
     plusTour: {
       destinationId: 'aqsho',
       tier: 'major',
@@ -774,7 +774,7 @@ export const allPackages: Package[] = [
     id: '27', brand: 9, date: '2026-05-06', days: 12, transit: INT_C, via: ['Abu Dhabi', 'Uni Emirat Arab'], airport: 'CGK', route: 0,
     aircraft: 'Etihad Airways', mk: 'Pullman Zamzam Makkah', md: 'Crowne Plaza Madinah',
     price: 43_500_000, rating: 4.7, promo: true,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'kuliner_arab', 'tas_multifungsi', 'buku_tuntunan'],
     plusTour: {
       destinationId: 'mesir',
       tier: 'major',
@@ -799,7 +799,7 @@ export const allPackages: Package[] = [
     id: '28', brand: 6, date: '2026-05-22', days: 12, transit: INT_C, via: ['Istanbul', 'Turki'], airport: 'SUB', route: 1,
     aircraft: 'Turkish Airlines', mk: 'Makkah Millennium Hotel', md: 'Pullman Zamzam Madinah',
     price: 44_900_000, rating: 4.6,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'tur_thoif'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'tur_thoif', 'bantal_leher', 'tas_multifungsi', 'mukena_akhwat'],
     plusTour: {
       destinationId: 'uzbekistan',
       tier: 'major',
@@ -813,7 +813,7 @@ export const allPackages: Package[] = [
     id: '29', brand: 1, date: '2026-06-11', days: 16, transit: INT_C, via: ['Dubai', 'Uni Emirat Arab'], airport: 'CGK', route: 0,
     aircraft: 'Emirates', mk: 'Fairmont Makkah Clock Royal Tower', md: 'Shaza Al Madina',
     price: 62_500_000, rating: 4.9,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'tur_thoif', 'kuliner_arab', 'syal', 'tas_sandal'],
     plusTour: {
       destinationId: 'maroko_spanyol',
       tier: 'major',
@@ -838,7 +838,7 @@ export const allPackages: Package[] = [
     id: '30', brand: 2, date: '2026-04-08', days: 10, transit: 'direct', airport: 'CGK', route: 1,
     aircraft: 'Saudia Airlines', mk: 'Hilton Suites Makkah', md: 'Anwar Al Madinah Movenpick',
     price: 39_800_000, rating: 4.7, promo: true,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'kereta_haramain', 'tur_thoif', 'tur_jeddah_khaybar', 'bantal_leher', 'buku_tuntunan', 'tas_multifungsi'],
     plusTour: {
       destinationId: 'al_ula',
       tier: 'stopover',
@@ -863,7 +863,7 @@ export const allPackages: Package[] = [
     id: '31', brand: 16, date: '2026-04-29', days: 10, transit: INT_C, via: ['Doha', 'Qatar'], airport: 'CGK', route: 0,
     aircraft: 'Qatar Airways', mk: 'Anjum Hotel Makkah', md: 'Millennium Taiba',
     price: 36_400_000, rating: 4.5,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'al_baik'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'al_baik', 'syal', 'ransel_premium'],
     plusTour: {
       destinationId: 'doha',
       tier: 'stopover',
@@ -877,7 +877,7 @@ export const allPackages: Package[] = [
     id: '32', brand: 8, date: '2026-05-14', days: 10, transit: INT_C, via: ['Singapura', 'Singapura'], airport: 'SUB', route: 0,
     aircraft: 'Batik Air', mk: 'Al Marwa Rayhaan by Rotana', md: 'Frontel Al Harithia',
     price: 33_900_000, rating: 4.4, promo: true,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'al_baik', 'kuliner_arab'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'al_baik', 'kuliner_arab', 'bantal_leher', 'tas_multifungsi', 'buku_tuntunan'],
     upgrades: { kereta_haramain: 950_000, tur_thoif: 600_000 },
     plusTour: {
       destinationId: 'singapura',
@@ -892,7 +892,7 @@ export const allPackages: Package[] = [
     id: '33', brand: 14, date: '2026-06-04', days: 11, transit: INT_C, via: ['Haikou', 'Tiongkok'], airport: 'CGK', route: 0,
     aircraft: 'Batik Air', mk: 'Elaf Kinda Hotel', md: 'Dallah Taibah Hotel',
     price: 29_900_000, rating: 4.3, promo: true,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'al_baik'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'al_baik', 'tas_sandal', 'mukena_akhwat'],
     upgrades: { kereta_haramain: 950_000, tur_thoif: 600_000 },
     plusTour: {
       destinationId: 'haikou',
@@ -907,7 +907,7 @@ export const allPackages: Package[] = [
     id: '34', brand: 9, date: '2026-06-18', days: 10, transit: INT_C, via: ['Abu Dhabi', 'Uni Emirat Arab'], airport: 'CGK', route: 1,
     aircraft: 'Etihad Airways', mk: 'Voco Makkah', md: 'Saja Al Madinah',
     price: 36_800_000, rating: 4.5,
-    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain'],
+    included: [...UMUM_FULL, ...EQUIP_FULL, 'makan_full_board', 'fuel_surcharge', 'kereta_haramain', 'bantal_leher', 'syal', 'tas_multifungsi', 'buku_tuntunan'],
     plusTour: {
       destinationId: 'abu_dhabi',
       tier: 'stopover',

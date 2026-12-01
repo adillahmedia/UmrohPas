@@ -29,9 +29,6 @@ export function Landing({ filters, onChange, onSearch }: Props) {
   if (describeSaudiRoutes(filters.saudiRoutes).length === 0) {
     errors.push('Rute di Arab Saudi wajib diisi terlebih dahulu (pilih minimal satu opsi).');
   }
-  if (filters.departureDateStart && !filters.departureDateEnd) {
-    errors.push('Pilih tanggal akhir rentang keberangkatan, atau hapus tanggal untuk melihat semua jadwal.');
-  }
 
   const submit = () => {
     if (errors.length > 0) {

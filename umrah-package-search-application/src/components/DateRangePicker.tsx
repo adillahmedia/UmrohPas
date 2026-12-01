@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { diffDays, formatDate, MONTHS_ID, parseIso, toIso } from '../utils/format';
+import { createDepartureDateWindow, type ProjectedReturnWindow } from '../utils/dateProjection';
 import { useClickOutside } from './ui';
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
   end: string;
   onChange: (start: string, end: string) => void;
   defaultMonth: string;
+  returnWindow?: ProjectedReturnWindow | null;
   /** compact = dipakai di sidebar: popup tampil sebagai dialog di tengah layar */
   compact?: boolean;
 }
@@ -21,6 +23,7 @@ function Month({
   start,
   end,
   hover,
+  returnWindow,
   onPick,
   onHover,
 }: {
@@ -29,13 +32,16 @@ function Month({
   start: string;
   end: string;
   hover: string;
+  returnWindow: ProjectedReturnWindow | null;
   onPick: (iso: string) => void;
   onHover: (iso: string) => void;
 }) {
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
   const total = new Date(year, month + 1, 0).getDate();
   const cells: (number | null)[] = [...Array(offset).fill(null), ...Array.from({ length: total }, (_, i) => i + 1)];
-  const previewEnd = !end && start && hover && hover > start ? hover : end;
+  const hasRangePreview = Boolean(start && !end && hover);
+  const previewStart = hasRangePreview && hover < start ? hover : start;
+  const previewEnd = hasRangePreview && hover > start ? hover : end || start;
 
   return (
     <div className="w-full">
@@ -50,33 +56,55 @@ function Month({
           const iso = toIso(year, month, d);
           const isStart = iso === start;
           const isEnd = iso === end;
-          const inRange = !!start && !!previewEnd && iso > start && iso < previewEnd;
-          const rangeCap = (isStart && !!previewEnd && previewEnd > start) || isEnd;
+          const isReturnDate = Boolean(
+            returnWindow && iso >= returnWindow.start && iso <= returnWindow.end,
+          );
+          const isReturnBoundary =
+            isReturnDate && (iso === returnWindow?.start || iso === returnWindow?.end);
+          const hasVisibleRange = Boolean(previewStart && previewEnd && previewEnd > previewStart);
+          const inRange = hasVisibleRange && iso > previewStart && iso < previewEnd;
+          const rangeCap = hasVisibleRange && (iso === previewStart || iso === previewEnd);
+          const isHoveredRangeEnd = hasRangePreview && iso === hover && iso !== start;
           return (
             <div
               key={iso}
               className={cn(
                 'relative flex h-10 items-center justify-center',
                 inRange && 'bg-emerald-50',
-                isStart && previewEnd && previewEnd > start && 'rounded-l-full bg-emerald-50',
-                isEnd && start && end > start && 'rounded-r-full bg-emerald-50',
+                hasVisibleRange && iso === previewStart && 'rounded-l-full bg-emerald-50',
+                hasVisibleRange && iso === previewEnd && 'rounded-r-full bg-emerald-50',
+                isReturnDate && 'bg-amber-50',
+                isReturnBoundary && iso === returnWindow?.start && 'rounded-l-full',
+                isReturnBoundary && iso === returnWindow?.end && 'rounded-r-full',
               )}
             >
               <button
                 type="button"
                 onClick={() => onPick(iso)}
                 onMouseEnter={() => onHover(iso)}
-                aria-label={formatDate(iso)}
+                aria-label={`${formatDate(iso)}${isReturnDate ? ', dalam rentang perkiraan pulang' : ''}`}
                 aria-pressed={isStart || isEnd}
+                title={isReturnDate ? 'Rentang perkiraan tanggal pulang' : undefined}
                 className={cn(
-                  'h-9 w-9 rounded-full text-sm transition',
+                  'relative h-9 w-9 rounded-full text-sm transition',
                   isStart || isEnd
                     ? 'bg-emerald-600 font-semibold text-white'
                     : 'text-slate-800 hover:bg-slate-100',
+                  isHoveredRangeEnd && 'bg-emerald-100 font-semibold text-emerald-900',
                   inRange && !rangeCap && 'font-medium text-emerald-900 hover:bg-emerald-100',
+                  isReturnDate && !isStart && !isEnd && 'font-medium text-amber-900',
                 )}
               >
                 {d}
+                {isReturnBoundary && (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full',
+                      isStart || isEnd ? 'bg-amber-200' : 'bg-amber-600',
+                    )}
+                  />
+                )}
               </button>
             </div>
           );
@@ -86,7 +114,14 @@ function Month({
   );
 }
 
-export function DateRangePicker({ start, end, onChange, defaultMonth, compact = false }: Props) {
+export function DateRangePicker({
+  start,
+  end,
+  onChange,
+  defaultMonth,
+  returnWindow = null,
+  compact = false,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState('');
   const init = parseIso(start || defaultMonth);
@@ -105,15 +140,16 @@ export function DateRangePicker({ start, end, onChange, defaultMonth, compact = 
   };
 
   const pick = (iso: string) => {
-    if (!start || (start && end)) {
+    if (!start || end) {
       onChange(iso, '');
-    } else if (iso < start) {
-      onChange(iso, '');
-    } else {
-      onChange(start, iso);
-      setOpen(false);
-      setHover('');
+      return;
     }
+
+    // Both clicks are departure-window endpoints; click order must not matter.
+    const departureWindow = createDepartureDateWindow(start, iso);
+    onChange(departureWindow.start, departureWindow.end);
+    setOpen(false);
+    setHover('');
   };
 
   const openPicker = () => {
@@ -123,6 +159,22 @@ export function DateRangePicker({ start, end, onChange, defaultMonth, compact = 
   };
 
   const duration = start && end ? diffDays(start, end) + 1 : 0;
+  const renderReturnForecast = () => {
+    if (!start && !end) return null;
+    if (!returnWindow) {
+      return (
+        <p className="text-xs text-slate-500">
+          Perkiraan tanggal pulang belum tersedia untuk filter durasi dan paket yang cocok.
+        </p>
+      );
+    }
+    return (
+      <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-600" />
+        Perkiraan pulang: {formatDate(returnWindow.start)} hingga {formatDate(returnWindow.end)}
+      </p>
+    );
+  };
 
   const panel = (
     <div
@@ -162,29 +214,53 @@ export function DateRangePicker({ start, end, onChange, defaultMonth, compact = 
       </div>
 
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-        <Month year={view.y} month={view.m} start={start} end={end} hover={hover} onPick={pick} onHover={setHover} />
+        <Month
+          year={view.y}
+          month={view.m}
+          start={start}
+          end={end}
+          hover={hover}
+          returnWindow={returnWindow}
+          onPick={pick}
+          onHover={setHover}
+        />
         <div className="hidden md:block">
-          <Month year={next.y} month={next.m} start={start} end={end} hover={hover} onPick={pick} onHover={setHover} />
+          <Month
+            year={next.y}
+            month={next.m}
+            start={start}
+            end={end}
+            hover={hover}
+            returnWindow={returnWindow}
+            onPick={pick}
+            onHover={setHover}
+          />
         </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-        <div className="text-sm text-slate-600">
+        <div className="space-y-1 text-sm text-slate-600">
           {start && end ? (
             <span>
+              Rentang berangkat:{' '}
               <span className="font-semibold text-slate-900">{formatDate(start)}</span> –{' '}
               <span className="font-semibold text-slate-900">{formatDate(end)}</span>
             </span>
           ) : start ? (
-            'Pilih tanggal akhir rentang'
+            <span>
+              Tanggal berangkat:{' '}
+              <span className="font-semibold text-slate-900">{formatDate(start)}</span>
+              <span className="ml-1 text-xs text-slate-500">(klik tanggal lain untuk membuat rentang)</span>
+            </span>
           ) : (
-            'Pilih tanggal awal rentang keberangkatan'
+            'Pilih tanggal keberangkatan atau rentang tanggal berangkat'
           )}
+          {renderReturnForecast()}
         </div>
         <div className="flex items-center gap-2">
           {duration > 0 && (
             <span className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-              {duration} hari
+              Rentang berangkat · {duration} hari
             </span>
           )}
           {(start || end) && (
@@ -219,8 +295,8 @@ export function DateRangePicker({ start, end, onChange, defaultMonth, compact = 
         )}
       >
         {[
-          { label: 'Tanggal Berangkat', value: start },
-          { label: 'Tanggal Pulang', value: end },
+          { label: 'Tanggal Awal Berangkat', value: start },
+          { label: 'Batas Akhir Berangkat', value: end },
         ].map((f) => (
           <button
             key={f.label}
@@ -249,6 +325,7 @@ export function DateRangePicker({ start, end, onChange, defaultMonth, compact = 
           <X className="h-3 w-3" /> Hapus tanggal
         </button>
       )}
+      {(start || end) && <div className="mt-1.5">{renderReturnForecast()}</div>}
 
       {open &&
         (compact ? (

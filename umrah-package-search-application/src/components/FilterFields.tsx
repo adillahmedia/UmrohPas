@@ -4,11 +4,11 @@ import {
   Banknote,
   Building2,
   CalendarDays,
-  Clock,
   Hotel,
   ListChecks,
   Plane,
   PlaneTakeoff,
+  Sparkles,
   Users,
 } from 'lucide-react';
 import { airports, madinahHotels, makkahHotels } from '../data/constants';
@@ -23,6 +23,7 @@ import {
 import {
   describeFlightTypes,
   describeSaudiRoutes,
+  defaultSaudiRoutes,
   hotelFilterCount,
   includedFilterCount,
   isCabinCustom,
@@ -35,8 +36,8 @@ import {
   travelTokohCount,
 } from '../utils/filters';
 import { AirlineCabinFilter } from './AirlineCabinFilter';
-import { DateRangePicker } from './DateRangePicker';
 import { DurationProgramFilter } from './DurationProgramFilter';
+import { DepartureDateFilter } from './DepartureDateFilter';
 import { FilterSection } from './FilterSection';
 import { FlightTypeSelector } from './FlightTypeSelector';
 import { HotelFilter, HotelFilterBody, HotelModeTabs } from './HotelFilter';
@@ -75,10 +76,10 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
 
   const open = (count: number, core = false) => !sidebar || core || count > 0;
 
-  const dateCount = filters.departureDateStart || filters.departureDateEnd ? 1 : 0;
+  const dateCount = (filters.departureDateStart || filters.departureDateEnd ? 1 : 0) + filters.travelDays.length;
   const flightCount = describeFlightTypes(filters.flightTypes).length;
   const routeCount = describeSaudiRoutes(filters.saudiRoutes).length;
-  const airportCount = filters.airports.length + routeCount;
+  const airportCount = filters.airports.length + (filters.menuView === 'complete' ? routeCount : 0);
   const travelAndTokohCount = travelTokohCount(filters);
   const makkahCount = hotelFilterCount(filters.makkahHotel, makkahHotels);
   const madinahCount = hotelFilterCount(filters.madinahHotel, madinahHotels);
@@ -114,28 +115,50 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
       ? 'Pilih minimal satu bandara keberangkatan'
       : undefined;
   const routeEmpty = routeCount === 0;
-  const durationAndProgramCount =
-    filters.travelDays.length + (isProgramPlusCustom(filters.programPlus) ? 1 : 0);
+  const experienceCount = isProgramPlusCustom(filters.programPlus) ? 1 : 0;
 
   const icon = 'h-4 w-4';
 
   return (
     <div className={cn(sidebar ? '' : 'grid gap-4 md:grid-cols-2')}>
       <FilterSection
-        icon={<Clock className={icon} />}
-        label="Durasi & Program"
-        count={durationAndProgramCount}
-        defaultOpen={open(durationAndProgramCount, true)}
+        icon={<Sparkles className={icon} />}
+        label="Pengalaman Umroh"
+        count={experienceCount}
+        defaultOpen={open(experienceCount, true)}
         variant={sectionVariant}
       >
-        <DurationProgramFilter filters={filters} onChange={onChange} sidebar={sidebar} />
+        <DurationProgramFilter
+          filters={filters}
+          onChange={onChange}
+          menuView={filters.menuView}
+          onMenuViewChange={(menuView) =>
+            set({
+              menuView,
+              ...(menuView === 'simple' && routeCount === 0
+                ? { saudiRoutes: defaultSaudiRoutes() }
+                : {}),
+            })
+          }
+        />
       </FilterSection>
 
-      <FilterSection icon={<CalendarDays className={icon} />} label="Tanggal Keberangkatan" count={dateCount} defaultOpen={open(dateCount, true)} variant={sectionVariant}>
-        <DateRangePicker
+      <FilterSection
+        icon={<CalendarDays className={icon} />}
+        label="Jadwal Berangkat"
+        count={dateCount}
+        defaultOpen={open(dateCount, true)}
+        variant={sectionVariant}
+      >
+        <DepartureDateFilter
+          filters={filters}
+          travelDays={filters.travelDays}
+          onChangeTravelDays={(travelDays) => set({ travelDays })}
           start={filters.departureDateStart}
           end={filters.departureDateEnd}
-          onChange={(s, e) => set({ departureDateStart: s, departureDateEnd: e })}
+          onChangeDates={(departureDateStart, departureDateEnd) =>
+            set({ departureDateStart, departureDateEnd })
+          }
           defaultMonth={EARLIEST_DEPARTURE}
           compact={sidebar}
         />
@@ -150,7 +173,7 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
         label="Bandara & Rute Saudi"
         count={airportCount}
         defaultOpen={open(airportCount, true)}
-        forceOpen={Boolean(airportError) || (showValidation && routeEmpty)}
+        forceOpen={Boolean(airportError) || (filters.menuView === 'complete' && showValidation && routeEmpty)}
         variant={sectionVariant}
       >
         <div>
@@ -204,15 +227,17 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
             </div>
           )}
         </div>
-        <div>
-          <p className="mb-1.5 text-xs font-medium text-slate-500">
-            Rute di Arab Saudi<span className="ml-0.5 text-red-500" aria-hidden="true">*</span>
-          </p>
-          <SaudiRouteSelector
-            value={filters.saudiRoutes}
-            onChange={(saudiRoutes) => set({ saudiRoutes })}
-          />
-        </div>
+        {filters.menuView === 'complete' && (
+          <div>
+            <p className="mb-1.5 text-xs font-medium text-slate-500">
+              Rute di Arab Saudi<span className="ml-0.5 text-red-500" aria-hidden="true">*</span>
+            </p>
+            <SaudiRouteSelector
+              value={filters.saudiRoutes}
+              onChange={(saudiRoutes) => set({ saudiRoutes })}
+            />
+          </div>
+        )}
       </FilterSection>
 
       <FilterSection
@@ -222,7 +247,11 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
         defaultOpen={open(filters.aircrafts.length + (isCabinCustom(filters.cabin) ? 1 : 0))}
         variant={sectionVariant}
       >
-        <AirlineCabinFilter filters={filters} onChange={onChange} />
+        <AirlineCabinFilter
+          filters={filters}
+          onChange={onChange}
+          simpleMode={filters.menuView !== 'complete'}
+        />
       </FilterSection>
 
       <FilterSection
@@ -284,15 +313,17 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
             <PriceFilter value={priceValue} onChange={(price) => set({ price })} />
           </FilterSection>
 
-          <FilterSection
-            icon={<ListChecks className={icon} />}
-            label="Harga Termasuk"
-            count={includedCount}
-            defaultOpen={open(includedCount)}
-            variant={sectionVariant}
-          >
-            <IncludedFilter value={includedValue} onChange={(included) => set({ included })} />
-          </FilterSection>
+          {filters.menuView === 'complete' && (
+            <FilterSection
+              icon={<ListChecks className={icon} />}
+              label="Harga Termasuk"
+              count={includedCount}
+              defaultOpen={open(includedCount)}
+              variant={sectionVariant}
+            >
+              <IncludedFilter value={includedValue} onChange={(included) => set({ included })} />
+            </FilterSection>
+          )}
         </>
       ) : (
         <>
@@ -388,31 +419,33 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
             <PriceFilterBody value={priceValue} onChange={(price) => set({ price })} />
           </FilterSection>
 
-          <FilterSection
-            icon={<ListChecks className={icon} />}
-            label="Harga Termasuk"
-            count={includedCount}
-            open={includedExpanded}
-            onOpenChange={setIncludedExpanded}
-            variant={sectionVariant}
-            preview={
-              <IncludedModeTabs
-                value={includedValue}
-                expanded={includedExpanded}
-                onSelectMode={(mode) =>
-                  handleSubTabSelect(
-                    includedValue,
-                    includedExpanded,
-                    setIncludedExpanded,
-                    (included) => set({ included }),
-                    mode,
-                  )
-                }
-              />
-            }
-          >
-            <IncludedFilterBody value={includedValue} onChange={(included) => set({ included })} />
-          </FilterSection>
+          {filters.menuView === 'complete' && (
+            <FilterSection
+              icon={<ListChecks className={icon} />}
+              label="Harga Termasuk"
+              count={includedCount}
+              open={includedExpanded}
+              onOpenChange={setIncludedExpanded}
+              variant={sectionVariant}
+              preview={
+                <IncludedModeTabs
+                  value={includedValue}
+                  expanded={includedExpanded}
+                  onSelectMode={(mode) =>
+                    handleSubTabSelect(
+                      includedValue,
+                      includedExpanded,
+                      setIncludedExpanded,
+                      (included) => set({ included }),
+                      mode,
+                    )
+                  }
+                />
+              }
+            >
+              <IncludedFilterBody value={includedValue} onChange={(included) => set({ included })} />
+            </FilterSection>
+          )}
         </>
       )}
     </div>

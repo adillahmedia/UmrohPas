@@ -5,7 +5,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   ChevronDown,
-  Clock,
+  Eye,
   Compass,
   Info,
   MapPin,
@@ -21,7 +21,7 @@ import {
 } from '../data/constants';
 import { allPackages } from '../data/packages';
 import type {
-  DurationProgramSubMode,
+  MenuViewMode,
   Filters,
   PlusDestinationOption,
   PlusMajorDestinationId,
@@ -44,22 +44,24 @@ import { Checkbox } from './ui';
 interface DurationProgramFilterProps {
   filters: Filters;
   onChange: (next: Filters) => void;
-  sidebar?: boolean;
+  menuView: MenuViewMode;
+  onMenuViewChange: (mode: MenuViewMode) => void;
 }
 
-const SUB_TABS: { key: DurationProgramSubMode; label: string; icon: typeof Clock }[] = [
-  { key: 'duration', label: 'Durasi', icon: Clock },
+const SUB_TABS: { key: 'view' | 'program'; label: string; icon: typeof Eye }[] = [
+  { key: 'view', label: 'Tampilan Menu', icon: Eye },
   { key: 'program', label: 'Program & Tur Plus', icon: Compass },
 ];
 
 export function DurationProgramFilter({
   filters,
   onChange,
-  sidebar = false,
+  menuView,
+  onMenuViewChange,
 }: DurationProgramFilterProps) {
   const pf = normalizeProgramPlusFilter(filters.programPlus);
   const ft = normalizeFlightTypes(filters.flightTypes);
-  const mode = pf.mode;
+  const [activeTab, setActiveTab] = useState<'view' | 'program'>('view');
 
   const [majorExpanded, setMajorExpanded] = useState(false);
   const [stopoverExpanded, setStopoverExpanded] = useState(false);
@@ -145,12 +147,6 @@ export function DurationProgramFilter({
     });
   };
 
-  const toggleDays = (v: string) => {
-    const next = filters.travelDays.includes(v)
-      ? filters.travelDays.filter((d) => d !== v)
-      : [...filters.travelDays, v];
-    onChange({ ...filters, travelDays: next });
-  };
 
   const selectOnlyRegular = () => {
     setAutoTransitNotice(null);
@@ -297,28 +293,24 @@ export function DurationProgramFilter({
 
   return (
     <div className="space-y-3">
-      {/* Sub-tabs: [ Durasi | Program & Tur Plus ] */}
+      {/* Sub-tabs: menu presentation or Plus program */}
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
         {SUB_TABS.map((t) => {
-          const active = mode === t.key;
+          const active = activeTab === t.key;
           const Icon = t.icon;
-          const badgeCount =
-            t.key === 'duration'
-              ? filters.travelDays.length
-              : programCustom
-                ? programSummary.length
-                : 0;
+          const badgeCount = t.key === 'program' && programCustom ? programSummary.length : 0;
           const showDefaultTag = t.key === 'program' && !programCustom;
           return (
             <button
               key={t.key}
               type="button"
-              onClick={() =>
-                onChange({
-                  ...filters,
-                  programPlus: { ...pf, mode: t.key },
-                })
-              }
+              aria-pressed={active}
+              onClick={() => {
+                setActiveTab(t.key);
+                if (t.key === 'program') {
+                  onChange({ ...filters, programPlus: { ...pf, mode: 'program' } });
+                }
+              }}
               className={cn(
                 'flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition',
                 active
@@ -353,57 +345,56 @@ export function DurationProgramFilter({
         })}
       </div>
 
-      {/* Tab 1: Durasi Perjalanan */}
-      {mode === 'duration' && (
+      {activeTab === 'view' && (
         <div className="space-y-2">
-          <div className={cn('grid grid-cols-2 gap-2', !sidebar && 'md:grid-cols-3')}>
-            {travelDaysOptions.map((o) => {
-              const active = filters.travelDays.includes(o.value);
+          <p className="text-xs text-slate-600">Pilih tingkat detail filter yang ingin ditampilkan.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[
+              {
+                value: 'simple' as const,
+                label: 'Simpel',
+                description: 'Belum pernah umroh atau belum banyak paham industri umroh',
+              },
+              {
+                value: 'complete' as const,
+                label: 'Lengkap',
+                description: 'Sudah Umroh beberapa kali atau cukup paham industri umroh.',
+              },
+            ].map((option) => {
+              const selected = menuView === option.value;
               return (
-                <button
-                  key={o.value}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => toggleDays(o.value)}
+                <label
+                  key={option.value}
                   className={cn(
-                    'rounded-md border px-3 py-2 text-sm font-medium whitespace-nowrap transition',
-                    !sidebar && 'md:px-2 md:text-xs lg:px-3 lg:text-sm',
-                    active
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
+                    'flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition',
+                    selected
+                      ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600/20'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50',
                   )}
                 >
-                  {o.label}
-                </button>
+                  <input
+                    type="radio"
+                    name="menu-view-mode"
+                    value={option.value}
+                    checked={selected}
+                    onChange={() => onMenuViewChange(option.value)}
+                    className="mt-0.5 h-4 w-4 accent-emerald-700"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-slate-900">{option.label}</span>
+                    <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-600">
+                      {option.description}
+                    </span>
+                  </span>
+                </label>
               );
             })}
           </div>
-
-          {programCustom && (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200/70 bg-emerald-50/50 px-2.5 py-1.5 text-[11px] text-emerald-900">
-              <span className="truncate">
-                Program aktif:{' '}
-                <strong className="font-semibold">{programSummary.join(' · ')}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  onChange({
-                    ...filters,
-                    programPlus: { ...pf, mode: 'program' },
-                  })
-                }
-                className="shrink-0 font-semibold text-emerald-700 hover:text-emerald-900 hover:underline"
-              >
-                Atur
-              </button>
-            </div>
-          )}
         </div>
       )}
 
       {/* Tab 2: Program & Tur Plus (3-Hierarchy Architecture) */}
-      {mode === 'program' && (
+      {activeTab === 'program' && (
         <div className="space-y-2.5">
           {/* Quick Search Destinasi Plus */}
           <div className="relative">

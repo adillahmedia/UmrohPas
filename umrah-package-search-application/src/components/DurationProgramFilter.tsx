@@ -39,7 +39,7 @@ import {
   normalizeFlightTypes,
   normalizeProgramPlusFilter,
 } from '../utils/filters';
-import { Checkbox } from './ui';
+import { Checkbox, InfoPopover } from './ui';
 
 interface DurationProgramFilterProps {
   filters: Filters;
@@ -348,45 +348,47 @@ export function DurationProgramFilter({
       {activeTab === 'view' && (
         <div className="space-y-2">
           <p className="text-xs text-slate-600">Pilih tingkat detail filter yang ingin ditampilkan.</p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-3">
             {[
-              {
-                value: 'simple' as const,
-                label: 'Simpel',
-                description: 'Belum pernah umroh atau belum banyak paham industri umroh',
-              },
-              {
-                value: 'complete' as const,
-                label: 'Lengkap',
-                description: 'Sudah Umroh beberapa kali atau cukup paham industri umroh.',
-              },
+              { value: 'simple' as const, label: 'Simpel', description: 'Ramah pemula' },
+              { value: 'detail' as const, label: 'Detail', description: 'Penggiat Umroh' },
+              { value: 'complete' as const, label: 'Lengkap', description: 'Perfeksionis' },
             ].map((option) => {
               const selected = menuView === option.value;
               return (
-                <label
+                <div
                   key={option.value}
                   className={cn(
-                    'flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition',
+                    'flex flex-col gap-1 rounded-xl border p-3 transition',
                     selected
                       ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600/20'
                       : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50',
                   )}
                 >
-                  <input
-                    type="radio"
-                    name="menu-view-mode"
-                    value={option.value}
-                    checked={selected}
-                    onChange={() => onMenuViewChange(option.value)}
-                    className="mt-0.5 h-4 w-4 accent-emerald-700"
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-slate-900">{option.label}</span>
-                    <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-600">
-                      {option.description}
-                    </span>
-                  </span>
-                </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="flex min-w-0 cursor-pointer items-start gap-2.5">
+                      <input
+                        type="radio"
+                        name="menu-view-mode"
+                        value={option.value}
+                        checked={selected}
+                        onChange={() => onMenuViewChange(option.value)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-700"
+                      />
+                      <span className="text-sm font-semibold text-slate-900">{option.label}</span>
+                    </label>
+                    {option.value === 'complete' && (
+                      <InfoPopover
+                        text="Peringatan: filter yang terlalu lengkap hingga hal terkecil bisa menyebabkan kekosongan pilihan paket. Gunakan filter lengkap dengan bijak."
+                        ariaLabel="Peringatan filter Lengkap"
+                        align="right"
+                      />
+                    )}
+                  </div>
+                  <p className="pl-[26px] text-[11px] leading-relaxed text-slate-600">
+                    {option.description}
+                  </p>
+                </div>
               );
             })}
           </div>

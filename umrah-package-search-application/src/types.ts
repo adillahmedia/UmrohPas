@@ -63,7 +63,17 @@ export type IncludedLeafKey =
   | IncludedFlatKey
   | 'koper_besar'
   | 'koper_kabin'
-  | 'seragam'
+  | 'seragam_batik'
+  | 'seragam_gamis'
+  | 'seragam_rompi'
+  | 'seragam_jaket'
+  | 'bantal_leher'
+  | 'syal'
+  | 'tas_multifungsi'
+  | 'tas_sandal'
+  | 'ransel_premium'
+  | 'buku_tuntunan'
+  | 'mukena_akhwat'
   | 'makan_full_board'
   | 'makan_spesifik';
 
@@ -80,7 +90,23 @@ export interface IncludedFilterValue {
   perlengkapan: boolean;
   koperBesar: IncludedTriState;
   koperKabin: IncludedTriState;
-  seragam: IncludedTriState;
+  /** Seragam group active flag (children are tri-state variants, OR semantics) */
+  seragam: boolean;
+  seragamBatik: IncludedTriState;
+  seragamGamis: IncludedTriState;
+  seragamRompi: IncludedTriState;
+  seragamJaket: IncludedTriState;
+  /** Utilitas Lain group active flag (children are tri-state, AND semantics) */
+  utilitasLain: boolean;
+  bantalLeher: IncludedTriState;
+  syal: IncludedTriState;
+  /** Tas Portabel group active flag (children are tri-state variants, OR semantics) */
+  tasPortabel: boolean;
+  tasMultifungsi: IncludedTriState;
+  tasSandal: IncludedTriState;
+  ranselPremium: IncludedTriState;
+  bukuTuntunan: IncludedTriState;
+  mukenaAkhwat: IncludedTriState;
   makan: boolean;
   makanFullBoard: IncludedTriState;
   makanSpesifik: IncludedTriState;
@@ -151,7 +177,7 @@ export interface PackageCabinInfo {
   upgrades?: PackageCabinUpgrade[];
 }
 
-export type DurationProgramSubMode = 'duration' | 'program';
+export type MenuViewMode = 'simple' | 'complete';
 
 export type PlusTier = 'major' | 'stopover';
 
@@ -186,7 +212,7 @@ export interface PlusDestinationOption {
 }
 
 export interface ProgramPlusFilterValue {
-  mode: DurationProgramSubMode;
+  mode: 'program';
   /** Umroh Reguler (without Tier 1 or Tier 2 Plus destination) */
   regular: boolean;
   /** Tier 1 parent: Umroh Plus Utama (Multi-Hari > 1 day) */
@@ -221,6 +247,7 @@ export interface PackagePlusUpgrade {
 }
 
 export interface Filters {
+  menuView: MenuViewMode;
   departureDateStart: string;
   departureDateEnd: string;
   travelDays: string[];

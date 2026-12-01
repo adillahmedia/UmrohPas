@@ -172,7 +172,20 @@ export const defaultIncludedFilter = (): IncludedFilterValue => ({
   perlengkapan: false,
   koperBesar: 'include',
   koperKabin: 'include',
-  seragam: 'include',
+  seragam: false,
+  seragamBatik: 'include',
+  seragamGamis: 'include',
+  seragamRompi: 'include',
+  seragamJaket: 'include',
+  utilitasLain: false,
+  bantalLeher: 'include',
+  syal: 'include',
+  tasPortabel: false,
+  tasMultifungsi: 'include',
+  tasSandal: 'include',
+  ranselPremium: 'include',
+  bukuTuntunan: 'include',
+  mukenaAkhwat: 'include',
   makan: false,
   makanFullBoard: 'include',
   makanSpesifik: 'include',
@@ -191,14 +204,63 @@ export function normalizeIncludedFilter(raw?: Partial<IncludedFilterValue>): Inc
 
   let koperBesar = coerceTriState(raw.koperBesar, def.koperBesar);
   let koperKabin = coerceTriState(raw.koperKabin, def.koperKabin);
-  let seragam = coerceTriState(raw.seragam, def.seragam);
+  let seragamBatik = coerceTriState(raw.seragamBatik, def.seragamBatik);
+  let seragamGamis = coerceTriState(raw.seragamGamis, def.seragamGamis);
+  let seragamRompi = coerceTriState(raw.seragamRompi, def.seragamRompi);
+  let seragamJaket = coerceTriState(raw.seragamJaket, def.seragamJaket);
+  const hasActiveSeragamChild =
+    seragamBatik !== 'neutral' ||
+    seragamGamis !== 'neutral' ||
+    seragamRompi !== 'neutral' ||
+    seragamJaket !== 'neutral';
+  const seragam = hasActiveSeragamChild ? Boolean(raw.seragam) : false;
+  if (!seragam && !hasActiveSeragamChild) {
+    seragamBatik = 'include';
+    seragamGamis = 'include';
+    seragamRompi = 'include';
+    seragamJaket = 'include';
+  }
+
+  let bantalLeher = coerceTriState(raw.bantalLeher, def.bantalLeher);
+  let syal = coerceTriState(raw.syal, def.syal);
+  let tasMultifungsi = coerceTriState(raw.tasMultifungsi, def.tasMultifungsi);
+  let tasSandal = coerceTriState(raw.tasSandal, def.tasSandal);
+  let ranselPremium = coerceTriState(raw.ranselPremium, def.ranselPremium);
+  let bukuTuntunan = coerceTriState(raw.bukuTuntunan, def.bukuTuntunan);
+  let mukenaAkhwat = coerceTriState(raw.mukenaAkhwat, def.mukenaAkhwat);
+  const hasActiveTasChild =
+    tasMultifungsi !== 'neutral' ||
+    tasSandal !== 'neutral' ||
+    ranselPremium !== 'neutral';
+  const tasPortabel = hasActiveTasChild ? Boolean(raw.tasPortabel) : false;
+  if (!tasPortabel && !hasActiveTasChild) {
+    tasMultifungsi = 'include';
+    tasSandal = 'include';
+    ranselPremium = 'include';
+  }
+  const hasActiveUtilitasChild =
+    bantalLeher !== 'neutral' ||
+    syal !== 'neutral' ||
+    hasActiveTasChild ||
+    bukuTuntunan !== 'neutral' ||
+    mukenaAkhwat !== 'neutral';
+  const utilitasLain = hasActiveUtilitasChild ? Boolean(raw.utilitasLain) : false;
+  if (!utilitasLain && !hasActiveUtilitasChild) {
+    bantalLeher = 'include';
+    syal = 'include';
+    bukuTuntunan = 'include';
+    mukenaAkhwat = 'include';
+  }
+
   const hasActiveEquipChild =
-    koperBesar !== 'neutral' || koperKabin !== 'neutral' || seragam !== 'neutral';
+    koperBesar !== 'neutral' ||
+    koperKabin !== 'neutral' ||
+    hasActiveSeragamChild ||
+    hasActiveUtilitasChild;
   const perlengkapan = hasActiveEquipChild ? Boolean(raw.perlengkapan) : false;
   if (!perlengkapan && !hasActiveEquipChild) {
     koperBesar = 'include';
     koperKabin = 'include';
-    seragam = 'include';
   }
 
   let makanFullBoard = coerceTriState(raw.makanFullBoard, def.makanFullBoard);
@@ -219,10 +281,71 @@ export function normalizeIncludedFilter(raw?: Partial<IncludedFilterValue>): Inc
     koperBesar,
     koperKabin,
     seragam,
+    seragamBatik,
+    seragamGamis,
+    seragamRompi,
+    seragamJaket,
+    utilitasLain,
+    bantalLeher,
+    syal,
+    tasPortabel,
+    tasMultifungsi,
+    tasSandal,
+    ranselPremium,
+    bukuTuntunan,
+    mukenaAkhwat,
     makan,
     makanFullBoard,
     makanSpesifik,
   };
+}
+
+function groupTriState(
+  active: boolean,
+  children: IncludedTriState[],
+): IncludedTriState {
+  if (!active) return 'neutral';
+  const hasInc = children.some((s) => s === 'include');
+  const hasExc = children.some((s) => s === 'exclude');
+  if (!hasInc && !hasExc) return 'neutral';
+  if (!hasInc && hasExc) return 'exclude';
+  return 'include';
+}
+
+export function seragamGroupState(inc: IncludedFilterValue): IncludedTriState {
+  return groupTriState(inc.seragam, [
+    inc.seragamBatik,
+    inc.seragamGamis,
+    inc.seragamRompi,
+    inc.seragamJaket,
+  ]);
+}
+
+export function tasPortabelGroupState(inc: IncludedFilterValue): IncludedTriState {
+  return groupTriState(inc.tasPortabel, [
+    inc.tasMultifungsi,
+    inc.tasSandal,
+    inc.ranselPremium,
+  ]);
+}
+
+export function utilitasLainGroupState(inc: IncludedFilterValue): IncludedTriState {
+  return groupTriState(inc.utilitasLain, [
+    inc.bantalLeher,
+    inc.syal,
+    tasPortabelGroupState(inc),
+    inc.bukuTuntunan,
+    inc.mukenaAkhwat,
+  ]);
+}
+
+export function perlengkapanGroupState(inc: IncludedFilterValue): IncludedTriState {
+  return groupTriState(inc.perlengkapan, [
+    inc.koperBesar,
+    inc.koperKabin,
+    seragamGroupState(inc),
+    utilitasLainGroupState(inc),
+  ]);
 }
 
 export const defaultTokohFilter = (): TokohFilterValue => ({
@@ -240,15 +363,16 @@ export function normalizeTokohFilter(raw?: Partial<TokohFilterValue>): TokohFilt
   const pemilik = raw.pemilik ?? def.pemilik;
   const ambasador = raw.ambasador ?? def.ambasador;
   const anyAfiliasiChild = pemilik || ambasador;
-  const afiliasi = anyAfiliasiChild ? Boolean(raw.afiliasi) : false;
+  const afiliasi = Boolean(raw.afiliasi);
 
   return {
     mode: raw.mode ?? def.mode,
     tokohIds: Array.isArray(raw.tokohIds) ? raw.tokohIds : def.tokohIds,
     mendampingi: Boolean(raw.mendampingi),
     afiliasi,
-    pemilik: !afiliasi && !anyAfiliasiChild ? true : pemilik,
-    ambasador: !afiliasi && !anyAfiliasiChild ? true : ambasador,
+    // The UI presents one unified affiliation scope, so it always covers both role types.
+    pemilik: afiliasi || (!anyAfiliasiChild && !afiliasi) ? true : pemilik,
+    ambasador: afiliasi || (!anyAfiliasiChild && !afiliasi) ? true : ambasador,
   };
 }
 
@@ -279,7 +403,7 @@ export function normalizeCabinFilter(raw?: Partial<CabinFilterValue>): CabinFilt
 }
 
 export const defaultProgramPlusFilter = (): ProgramPlusFilterValue => ({
-  mode: 'duration',
+  mode: 'program',
   regular: true,
   majorPlus: true,
   majorDestinations: [...ALL_MAJOR_PLUS_IDS],
@@ -328,6 +452,7 @@ export function normalizeProgramPlusFilter(
 }
 
 export const createEmptyFilters = (): Filters => ({
+  menuView: 'simple',
   departureDateStart: '',
   departureDateEnd: '',
   travelDays: [],
@@ -502,10 +627,7 @@ export function getEffectivePackagePricing(
 export function hasNonUmumInclude(raw?: Partial<IncludedFilterValue>): boolean {
   const inc = normalizeIncludedFilter(raw);
   if (inc.items.some((k) => !UMUM_FLAT_SET.has(k))) return true;
-  if (
-    inc.perlengkapan &&
-    (inc.koperBesar === 'include' || inc.koperKabin === 'include' || inc.seragam === 'include')
-  ) {
+  if (inc.perlengkapan && perlengkapanGroupState(inc) === 'include') {
     return true;
   }
   if (
@@ -528,13 +650,35 @@ export function describeIncludedFilter(raw?: Partial<IncludedFilterValue>): stri
   }
 
   if (inc.perlengkapan) {
+    const seragamInc = [
+      inc.seragamBatik === 'include' && 'Batik',
+      inc.seragamGamis === 'include' && 'Gamis',
+      inc.seragamRompi === 'include' && 'Rompi',
+      inc.seragamJaket === 'include' && 'Jaket',
+    ].filter(Boolean) as string[];
+    const tasInc = [
+      inc.tasMultifungsi === 'include' && 'Multifungsi',
+      inc.tasSandal === 'include' && 'Sandal',
+      inc.ranselPremium === 'include' && 'Ransel Premium',
+    ].filter(Boolean) as string[];
+    const utilitasInc = [
+      inc.bantalLeher === 'include' && 'Bantal Leher',
+      inc.syal === 'include' && 'Syal',
+      tasInc.length > 0 &&
+        (tasInc.length === 3 ? 'Tas Portabel' : `Tas Portabel (${tasInc.join(', ')})`),
+      inc.bukuTuntunan === 'include' && 'Buku Tuntunan',
+      inc.mukenaAkhwat === 'include' && 'Mukenah (Akhwat)',
+    ].filter(Boolean) as string[];
     const incSubs = [
       inc.koperBesar === 'include' && 'Koper Besar',
       inc.koperKabin === 'include' && 'Koper Kabin',
-      inc.seragam === 'include' && 'Seragam',
+      seragamInc.length > 0 &&
+        (seragamInc.length === 4 ? 'Seragam' : `Seragam (${seragamInc.join(', ')})`),
+      utilitasInc.length > 0 &&
+        (utilitasInc.length === 5 ? 'Utilitas Lain' : `Utilitas Lain (${utilitasInc.join(', ')})`),
     ].filter(Boolean) as string[];
     if (incSubs.length > 0) {
-      out.push(incSubs.length === 3 ? 'Perlengkapan' : `Perlengkapan (${incSubs.join(', ')})`);
+      out.push(incSubs.length === 4 ? 'Perlengkapan' : `Perlengkapan (${incSubs.join(', ')})`);
     }
   }
 
@@ -555,14 +699,36 @@ export function describeIncludedFilter(raw?: Partial<IncludedFilterValue>): stri
   }
 
   if (inc.perlengkapan) {
+    const seragamExc = [
+      inc.seragamBatik === 'exclude' && 'Batik',
+      inc.seragamGamis === 'exclude' && 'Gamis',
+      inc.seragamRompi === 'exclude' && 'Rompi',
+      inc.seragamJaket === 'exclude' && 'Jaket',
+    ].filter(Boolean) as string[];
+    const tasExc = [
+      inc.tasMultifungsi === 'exclude' && 'Multifungsi',
+      inc.tasSandal === 'exclude' && 'Sandal',
+      inc.ranselPremium === 'exclude' && 'Ransel Premium',
+    ].filter(Boolean) as string[];
+    const utilitasExc = [
+      inc.bantalLeher === 'exclude' && 'Bantal Leher',
+      inc.syal === 'exclude' && 'Syal',
+      tasExc.length > 0 &&
+        (tasExc.length === 3 ? 'Tas Portabel' : `Tas Portabel (${tasExc.join(', ')})`),
+      inc.bukuTuntunan === 'exclude' && 'Buku Tuntunan',
+      inc.mukenaAkhwat === 'exclude' && 'Mukenah (Akhwat)',
+    ].filter(Boolean) as string[];
     const excSubs = [
       inc.koperBesar === 'exclude' && 'Koper Besar',
       inc.koperKabin === 'exclude' && 'Koper Kabin',
-      inc.seragam === 'exclude' && 'Seragam',
+      seragamExc.length > 0 &&
+        (seragamExc.length === 4 ? 'Seragam' : `Seragam (${seragamExc.join(', ')})`),
+      utilitasExc.length > 0 &&
+        (utilitasExc.length === 5 ? 'Utilitas Lain' : `Utilitas Lain (${utilitasExc.join(', ')})`),
     ].filter(Boolean) as string[];
     if (excSubs.length > 0) {
       out.push(
-        excSubs.length === 3
+        excSubs.length === 4
           ? 'Tanpa Perlengkapan'
           : `Tanpa ${excSubs.join(', ')}`,
       );
@@ -595,12 +761,9 @@ export function includedFilterCount(raw?: Partial<IncludedFilterValue>): number 
   // Count distinct active criteria (excluding the '+ Opsi Upgrade' modifier suffix)
   let count = inc.items.length + inc.excludedItems.length;
   if (inc.perlengkapan) {
-    if (inc.koperBesar === 'include' || inc.koperKabin === 'include' || inc.seragam === 'include') {
-      count += 1;
-    }
-    if (inc.koperBesar === 'exclude' || inc.koperKabin === 'exclude' || inc.seragam === 'exclude') {
-      count += 1;
-    }
+    const grp = perlengkapanGroupState(inc);
+    if (grp === 'include') count += 1;
+    if (grp === 'exclude') count += 1;
   }
   if (inc.makan) {
     if (inc.makanFullBoard === 'include' || inc.makanSpesifik === 'include') count += 1;
@@ -623,18 +786,12 @@ export function includedSegmentState(
   if (segment === 'khusus') {
     const hasInclude =
       includedFlatItems.some((i) => i.segment === 'khusus' && inc.items.includes(i.key)) ||
-      (inc.perlengkapan &&
-        (inc.koperBesar === 'include' ||
-          inc.koperKabin === 'include' ||
-          inc.seragam === 'include')) ||
+      (inc.perlengkapan && perlengkapanGroupState(inc) === 'include') ||
       (inc.makan &&
         (inc.makanFullBoard === 'include' || inc.makanSpesifik === 'include'));
     const hasExclude =
       includedFlatItems.some((i) => i.segment === 'khusus' && inc.excludedItems.includes(i.key)) ||
-      (inc.perlengkapan &&
-        (inc.koperBesar === 'exclude' ||
-          inc.koperKabin === 'exclude' ||
-          inc.seragam === 'exclude')) ||
+      (inc.perlengkapan && perlengkapanGroupState(inc) === 'exclude') ||
       (inc.makan &&
         (inc.makanFullBoard === 'exclude' || inc.makanSpesifik === 'exclude'));
     return { hasInclude, hasExclude };
@@ -661,7 +818,23 @@ export function getActiveIncludedLeafKeys(raw?: Partial<IncludedFilterValue>): I
   if (inc.perlengkapan) {
     if (inc.koperBesar === 'include') keys.push('koper_besar');
     if (inc.koperKabin === 'include') keys.push('koper_kabin');
-    if (inc.seragam === 'include') keys.push('seragam');
+    if (inc.seragam) {
+      if (inc.seragamBatik === 'include') keys.push('seragam_batik');
+      if (inc.seragamGamis === 'include') keys.push('seragam_gamis');
+      if (inc.seragamRompi === 'include') keys.push('seragam_rompi');
+      if (inc.seragamJaket === 'include') keys.push('seragam_jaket');
+    }
+    if (inc.utilitasLain) {
+      if (inc.bantalLeher === 'include') keys.push('bantal_leher');
+      if (inc.syal === 'include') keys.push('syal');
+      if (inc.tasPortabel) {
+        if (inc.tasMultifungsi === 'include') keys.push('tas_multifungsi');
+        if (inc.tasSandal === 'include') keys.push('tas_sandal');
+        if (inc.ranselPremium === 'include') keys.push('ransel_premium');
+      }
+      if (inc.bukuTuntunan === 'include') keys.push('buku_tuntunan');
+      if (inc.mukenaAkhwat === 'include') keys.push('mukena_akhwat');
+    }
   }
   if (inc.makan) {
     if (inc.makanFullBoard === 'include') keys.push('makan_full_board');
@@ -685,12 +858,26 @@ export function getPackageIncludedMatches(
   const baseIncludedKeys: IncludedLeafKey[] = [];
   const upgradeMatchedItems: { key: IncludedLeafKey; label: string; addonIdr: number }[] = [];
 
-  // Note on Makan: if both Full Board & Spesifik are 'include' and package already has one in base,
-  // don't also surface the other tier as a required upgrade badge!
+  // Note on Makan / Seragam / Tas Portabel (OR groups): if multiple variants are 'include'
+  // and package already has one in base, don't also surface the others as required upgrade badges!
   const makanSatisfiedInBase =
     inc.makan &&
     ((inc.makanFullBoard === 'include' && pkg.includedKeys.includes('makan_full_board')) ||
       (inc.makanSpesifik === 'include' && pkg.includedKeys.includes('makan_spesifik')));
+  const seragamSatisfiedInBase =
+    inc.perlengkapan &&
+    inc.seragam &&
+    ((inc.seragamBatik === 'include' && pkg.includedKeys.includes('seragam_batik')) ||
+      (inc.seragamGamis === 'include' && pkg.includedKeys.includes('seragam_gamis')) ||
+      (inc.seragamRompi === 'include' && pkg.includedKeys.includes('seragam_rompi')) ||
+      (inc.seragamJaket === 'include' && pkg.includedKeys.includes('seragam_jaket')));
+  const tasSatisfiedInBase =
+    inc.perlengkapan &&
+    inc.utilitasLain &&
+    inc.tasPortabel &&
+    ((inc.tasMultifungsi === 'include' && pkg.includedKeys.includes('tas_multifungsi')) ||
+      (inc.tasSandal === 'include' && pkg.includedKeys.includes('tas_sandal')) ||
+      (inc.ranselPremium === 'include' && pkg.includedKeys.includes('ransel_premium')));
 
   for (const key of activeIncludeKeys) {
     if (pkg.includedKeys.includes(key)) {
@@ -702,6 +889,17 @@ export function getPackageIncludedMatches(
     ) {
       const isMealKey = key === 'makan_full_board' || key === 'makan_spesifik';
       if (isMealKey && makanSatisfiedInBase) continue;
+      const isSeragamKey =
+        key === 'seragam_batik' ||
+        key === 'seragam_gamis' ||
+        key === 'seragam_rompi' ||
+        key === 'seragam_jaket';
+      if (isSeragamKey && seragamSatisfiedInBase) continue;
+      const isTasKey =
+        key === 'tas_multifungsi' ||
+        key === 'tas_sandal' ||
+        key === 'ransel_premium';
+      if (isTasKey && tasSatisfiedInBase) continue;
       upgradeMatchedItems.push({
         key,
         label: includedLeafLabels[key],
@@ -717,13 +915,72 @@ export function getPackageIncludedMatches(
     }
   }
   if (inc.perlengkapan) {
-    const excEquip = [
-      inc.koperBesar === 'exclude' && !pkg.includedKeys.includes('koper_besar') && 'Koper Besar',
-      inc.koperKabin === 'exclude' && !pkg.includedKeys.includes('koper_kabin') && 'Koper Kabin',
-      inc.seragam === 'exclude' && !pkg.includedKeys.includes('seragam') && 'Seragam',
-    ].filter(Boolean) as string[];
-    if (excEquip.length === 3) excludedLabels.push('Tanpa Perlengkapan');
-    else if (excEquip.length > 0) excludedLabels.push(`Tanpa ${excEquip.join(', ')}`);
+    const excLabels: string[] = [];
+    if (inc.koperBesar === 'exclude' && !pkg.includedKeys.includes('koper_besar')) {
+      excLabels.push('Koper Besar');
+    }
+    if (inc.koperKabin === 'exclude' && !pkg.includedKeys.includes('koper_kabin')) {
+      excLabels.push('Koper Kabin');
+    }
+    if (inc.seragam) {
+      if (inc.seragamBatik === 'exclude' && !pkg.includedKeys.includes('seragam_batik')) {
+        excLabels.push('Seragam Batik');
+      }
+      if (inc.seragamGamis === 'exclude' && !pkg.includedKeys.includes('seragam_gamis')) {
+        excLabels.push('Seragam Gamis');
+      }
+      if (inc.seragamRompi === 'exclude' && !pkg.includedKeys.includes('seragam_rompi')) {
+        excLabels.push('Seragam Rompi');
+      }
+      if (inc.seragamJaket === 'exclude' && !pkg.includedKeys.includes('seragam_jaket')) {
+        excLabels.push('Seragam Jaket');
+      }
+    }
+    if (inc.utilitasLain) {
+      if (inc.bantalLeher === 'exclude' && !pkg.includedKeys.includes('bantal_leher')) {
+        excLabels.push('Bantal Leher');
+      }
+      if (inc.syal === 'exclude' && !pkg.includedKeys.includes('syal')) {
+        excLabels.push('Syal');
+      }
+      if (inc.tasPortabel) {
+        if (inc.tasMultifungsi === 'exclude' && !pkg.includedKeys.includes('tas_multifungsi')) {
+          excLabels.push('Tas Multifungsi');
+        }
+        if (inc.tasSandal === 'exclude' && !pkg.includedKeys.includes('tas_sandal')) {
+          excLabels.push('Tas Sandal');
+        }
+        if (inc.ranselPremium === 'exclude' && !pkg.includedKeys.includes('ransel_premium')) {
+          excLabels.push('Ransel Premium');
+        }
+      }
+      if (inc.bukuTuntunan === 'exclude' && !pkg.includedKeys.includes('buku_tuntunan')) {
+        excLabels.push('Buku Tuntunan Umroh');
+      }
+      if (inc.mukenaAkhwat === 'exclude' && !pkg.includedKeys.includes('mukena_akhwat')) {
+        excLabels.push('Mukenah (Akhwat)');
+      }
+    }
+    if (excLabels.length > 0) {
+      const allExcluded =
+        inc.koperBesar === 'exclude' &&
+        inc.koperKabin === 'exclude' &&
+        inc.seragam &&
+        inc.seragamBatik === 'exclude' &&
+        inc.seragamGamis === 'exclude' &&
+        inc.seragamRompi === 'exclude' &&
+        inc.seragamJaket === 'exclude' &&
+        inc.utilitasLain &&
+        inc.bantalLeher === 'exclude' &&
+        inc.syal === 'exclude' &&
+        inc.tasPortabel &&
+        inc.tasMultifungsi === 'exclude' &&
+        inc.tasSandal === 'exclude' &&
+        inc.ranselPremium === 'exclude' &&
+        inc.bukuTuntunan === 'exclude' &&
+        inc.mukenaAkhwat === 'exclude';
+      excludedLabels.push(allExcluded ? 'Tanpa Perlengkapan' : `Tanpa ${excLabels.join(', ')}`);
+    }
   }
   if (inc.makan) {
     const excMeals = [
@@ -762,16 +1019,69 @@ function matchIncluded(raw: Partial<IncludedFilterValue> | undefined, pkg: Packa
     if (pkg.includedKeys.includes(key)) return false;
   }
 
-  // 3. Perlengkapan (AND across included items; AND across excluded items)
+  // 3. Perlengkapan (AND across direct children; Seragam & Tas Portabel use OR for includes)
   if (inc.perlengkapan) {
-    const equipPairs: [IncludedTriState, IncludedLeafKey][] = [
-      [inc.koperBesar, 'koper_besar'],
-      [inc.koperKabin, 'koper_kabin'],
-      [inc.seragam, 'seragam'],
-    ];
-    for (const [state, key] of equipPairs) {
-      if (state === 'include' && !satisfiesLeafInclude(pkg, key, inc.allowUpgrade)) return false;
-      if (state === 'exclude' && pkg.includedKeys.includes(key)) return false;
+    if (inc.koperBesar === 'include' && !satisfiesLeafInclude(pkg, 'koper_besar', inc.allowUpgrade)) {
+      return false;
+    }
+    if (inc.koperBesar === 'exclude' && pkg.includedKeys.includes('koper_besar')) return false;
+    if (inc.koperKabin === 'include' && !satisfiesLeafInclude(pkg, 'koper_kabin', inc.allowUpgrade)) {
+      return false;
+    }
+    if (inc.koperKabin === 'exclude' && pkg.includedKeys.includes('koper_kabin')) return false;
+
+    // Seragam group: OR across included variants; AND across excluded variants
+    if (inc.seragam) {
+      const seragamIncKeys: IncludedLeafKey[] = [];
+      if (inc.seragamBatik === 'include') seragamIncKeys.push('seragam_batik');
+      if (inc.seragamGamis === 'include') seragamIncKeys.push('seragam_gamis');
+      if (inc.seragamRompi === 'include') seragamIncKeys.push('seragam_rompi');
+      if (inc.seragamJaket === 'include') seragamIncKeys.push('seragam_jaket');
+      if (
+        seragamIncKeys.length > 0 &&
+        !seragamIncKeys.some((k) => satisfiesLeafInclude(pkg, k, inc.allowUpgrade))
+      ) {
+        return false;
+      }
+      if (inc.seragamBatik === 'exclude' && pkg.includedKeys.includes('seragam_batik')) return false;
+      if (inc.seragamGamis === 'exclude' && pkg.includedKeys.includes('seragam_gamis')) return false;
+      if (inc.seragamRompi === 'exclude' && pkg.includedKeys.includes('seragam_rompi')) return false;
+      if (inc.seragamJaket === 'exclude' && pkg.includedKeys.includes('seragam_jaket')) return false;
+    }
+
+    // Utilitas Lain group: AND across included items; AND across excluded items
+    if (inc.utilitasLain) {
+      if (inc.bantalLeher === 'include' && !satisfiesLeafInclude(pkg, 'bantal_leher', inc.allowUpgrade)) {
+        return false;
+      }
+      if (inc.bantalLeher === 'exclude' && pkg.includedKeys.includes('bantal_leher')) return false;
+      if (inc.syal === 'include' && !satisfiesLeafInclude(pkg, 'syal', inc.allowUpgrade)) return false;
+      if (inc.syal === 'exclude' && pkg.includedKeys.includes('syal')) return false;
+      if (inc.bukuTuntunan === 'include' && !satisfiesLeafInclude(pkg, 'buku_tuntunan', inc.allowUpgrade)) {
+        return false;
+      }
+      if (inc.bukuTuntunan === 'exclude' && pkg.includedKeys.includes('buku_tuntunan')) return false;
+      if (inc.mukenaAkhwat === 'include' && !satisfiesLeafInclude(pkg, 'mukena_akhwat', inc.allowUpgrade)) {
+        return false;
+      }
+      if (inc.mukenaAkhwat === 'exclude' && pkg.includedKeys.includes('mukena_akhwat')) return false;
+
+      // Tas Portabel subgroup: OR across included variants; AND across excluded variants
+      if (inc.tasPortabel) {
+        const tasIncKeys: IncludedLeafKey[] = [];
+        if (inc.tasMultifungsi === 'include') tasIncKeys.push('tas_multifungsi');
+        if (inc.tasSandal === 'include') tasIncKeys.push('tas_sandal');
+        if (inc.ranselPremium === 'include') tasIncKeys.push('ransel_premium');
+        if (
+          tasIncKeys.length > 0 &&
+          !tasIncKeys.some((k) => satisfiesLeafInclude(pkg, k, inc.allowUpgrade))
+        ) {
+          return false;
+        }
+        if (inc.tasMultifungsi === 'exclude' && pkg.includedKeys.includes('tas_multifungsi')) return false;
+        if (inc.tasSandal === 'exclude' && pkg.includedKeys.includes('tas_sandal')) return false;
+        if (inc.ranselPremium === 'exclude' && pkg.includedKeys.includes('ransel_premium')) return false;
+      }
     }
   }
 
@@ -924,7 +1234,7 @@ export function describeTokohRoles(raw?: Partial<TokohFilterValue>): string[] {
   const roles: string[] = [];
   if (tf.mendampingi) roles.push('Mendampingi');
   if (tf.afiliasi) {
-    if (tf.pemilik && tf.ambasador) roles.push('Afiliasi');
+    if (tf.pemilik && tf.ambasador) roles.push('Pemilik & Afiliasi');
     else if (tf.pemilik) roles.push('Pemilik');
     else if (tf.ambasador) roles.push('Ambasador');
   }
@@ -1227,10 +1537,10 @@ export function filterPackages(filters: Filters, packages: Package[]): Package[]
   return packages.filter((pkg) => {
     if (filters.airports.length === 0 || !filters.airports.includes(pkg.airportCode)) return false;
     if (!routeAllowed.includes(pkg.saudiRoute)) return false;
-    if (filters.departureDateStart && filters.departureDateEnd) {
-      if (pkg.departureDate < filters.departureDateStart || pkg.departureDate > filters.departureDateEnd) {
-        return false;
-      }
+    if (filters.departureDateStart || filters.departureDateEnd) {
+      const departureStart = filters.departureDateStart || filters.departureDateEnd;
+      const departureEnd = filters.departureDateEnd || filters.departureDateStart;
+      if (pkg.departureDate < departureStart || pkg.departureDate > departureEnd) return false;
     }
     if (filters.travelDays.length > 0) {
       const match = filters.travelDays.some((value) => {
@@ -1392,11 +1702,16 @@ export function getActiveChips(filters: Filters, lookup: { airport: (c: string) 
       }),
     });
   }
-  if (filters.departureDateStart && filters.departureDateEnd) {
+  if (filters.departureDateStart || filters.departureDateEnd) {
+    const departureStart = filters.departureDateStart || filters.departureDateEnd;
+    const departureEnd = filters.departureDateEnd || filters.departureDateStart;
     chips.push({
       id: 'date',
-      label: 'Tanggal',
-      value: `${formatDate(filters.departureDateStart, false)} – ${formatDate(filters.departureDateEnd)}`,
+      label: 'Berangkat',
+      value:
+        departureStart === departureEnd
+          ? formatDate(departureStart)
+          : `${formatDate(departureStart, false)} – ${formatDate(departureEnd)}`,
       clear: (f) => ({ ...f, departureDateStart: '', departureDateEnd: '' }),
     });
   }

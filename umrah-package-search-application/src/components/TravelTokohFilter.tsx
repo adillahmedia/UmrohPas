@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useMemo } from 'react';
 import { tokohCatalog, travelBrands } from '../data/travelAgencies';
 import type { TokohFilterValue, TravelAgency, TravelTokohSubMode } from '../types';
 import { cn } from '../utils/cn';
@@ -110,11 +109,6 @@ export function TravelTokohFilterBody({
   onChangeTokoh,
 }: Props) {
   const current = normalizeTokohFilter(tokoh);
-  const [afiliasiOpen, setAfiliasiOpen] = useState(current.afiliasi);
-
-  useEffect(() => {
-    if (current.afiliasi) setAfiliasiOpen(true);
-  }, [current.afiliasi]);
 
   const setTokoh = (patch: Partial<TokohFilterValue>) =>
     onChangeTokoh({ ...current, ...patch });
@@ -158,30 +152,14 @@ export function TravelTokohFilterBody({
     [current, onChangeTokoh],
   );
 
-  // 3-state parent-child handlers for Afiliasi -> Pemilik & Ambasador
+  // Afiliasi is unified: selecting it includes both internal and external roles.
   const toggleAfiliasi = (checked: boolean) => {
-    if (checked) setAfiliasiOpen(true);
     setTokoh(
       checked
         ? { afiliasi: true, pemilik: true, ambasador: true }
         : { afiliasi: false },
     );
   };
-
-  const toggleAfiliasiChild = (field: 'pemilik' | 'ambasador', checked: boolean) => {
-    if (checked) {
-      setTokoh({ afiliasi: true, [field]: true });
-      return;
-    }
-    const otherOn = field === 'pemilik' ? current.ambasador : current.pemilik;
-    if (otherOn) {
-      setTokoh({ [field]: false });
-    } else {
-      setTokoh({ afiliasi: false, pemilik: true, ambasador: true });
-    }
-  };
-
-  const afiliasiShadow = !current.afiliasi;
   const tokohSummary = useMemo(() => describeTokohFilter(current), [current]);
 
   if (current.mode === 'travel') {
@@ -225,63 +203,22 @@ export function TravelTokohFilterBody({
           />
         </div>
 
-        {/* Scope 2: Afiliasi -> Pemilik & Ambasador */}
+        {/* Scope 2: Pemilik & Afiliasi (unified role filter) */}
         <div className="px-3.5 py-2">
-          <div className="flex items-center justify-between gap-2">
-            <Checkbox
-              checked={current.afiliasi}
-              onChange={toggleAfiliasi}
-              label="Afiliasi"
-              className="flex-1"
-            />
-            <button
-              type="button"
-              onClick={() => setAfiliasiOpen((o) => !o)}
-              aria-expanded={afiliasiOpen}
-              aria-label={
-                afiliasiOpen ? 'Ciutkan sub-opsi Afiliasi' : 'Bentangkan sub-opsi Afiliasi'
-              }
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100"
-            >
-              <ChevronDown
-                className={cn(
-                  'h-3.5 w-3.5 transition-transform duration-200',
-                  afiliasiOpen && 'rotate-180',
-                )}
-              />
-            </button>
-          </div>
-
-          {afiliasiOpen && (
-            <div
-              className={cn(
-                'mt-2 ml-2 space-y-2 border-l-2 pl-3.5',
-                afiliasiShadow ? 'border-slate-300' : 'border-emerald-200',
-              )}
-            >
-              <Checkbox
-                checked={current.pemilik}
-                shadow={afiliasiShadow}
-                onChange={(v) => toggleAfiliasiChild('pemilik', v)}
-                label="Pemilik"
-              />
-              <Checkbox
-                checked={current.ambasador}
-                shadow={afiliasiShadow}
-                onChange={(v) => toggleAfiliasiChild('ambasador', v)}
-                label={
-                  <span className="inline-flex items-center gap-1">
-                    <span>Ambasador</span>
-                    <InfoPopover
-                      text="Mencakup seluruh peran selain Pemilik: Brand Ambassador, pembina/penasihat tetap, influencer, maupun tamu pendamping 1x keberangkatan."
-                      ariaLabel="Info sub-peran Ambasador"
-                      align="left"
-                    />
-                  </span>
-                }
-              />
-            </div>
-          )}
+          <Checkbox
+            checked={current.afiliasi}
+            onChange={toggleAfiliasi}
+            label={
+              <span className="inline-flex items-center gap-1">
+                <span>Pemilik &amp; Afiliasi</span>
+                <InfoPopover
+                  text={'Tokoh belum tentu mendampingi paket.\n\nPeran ini mencakup peran internal seperti pemilik atau eksekutif travel.\n\nSerta peran eksternal seperti ambasador artis dan influencer. Bisa juga sebagai penasihat dan pembina oleh mentor atau pendakwah.\n\nPeran ini memudahkan pencarian pengguna berdasarkan kepercayaan afiliasi tokoh dengan travel, sekalipun sang tokoh belum tentu mendampingi paket umroh.'}
+                  ariaLabel="Info peran Pemilik & Afiliasi"
+                  align="left"
+                />
+              </span>
+            }
+          />
         </div>
       </div>
 

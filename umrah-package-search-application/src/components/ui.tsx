@@ -109,7 +109,7 @@ export function InfoPopover({
             e.stopPropagation();
           }}
           className={cn(
-            ' absolute bottom-full z-50 mb-2 w-60 rounded-lg border border-slate-200 bg-slate-900 px-3 py-2 text-left text-[11px] font-normal leading-relaxed text-white shadow-lg',
+            ' absolute bottom-full z-50 mb-2 w-72 whitespace-pre-line rounded-lg border border-slate-200 bg-slate-900 px-3 py-2 text-left text-[11px] font-normal leading-relaxed text-white shadow-lg',
             align === 'left' && 'left-0',
             align === 'right' && 'right-0',
             align === 'center' && 'left-1/2 -translate-x-1/2',

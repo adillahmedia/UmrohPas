@@ -177,7 +177,7 @@ export interface PackageCabinInfo {
   upgrades?: PackageCabinUpgrade[];
 }
 
-export type MenuViewMode = 'simple' | 'complete';
+export type MenuViewMode = 'simple' | 'detail' | 'complete';
 
 export type PlusTier = 'major' | 'stopover';
 

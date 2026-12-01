@@ -135,7 +135,7 @@ export function FilterFields({ filters, onChange, variant, showValidation = fals
           onMenuViewChange={(menuView) =>
             set({
               menuView,
-              ...(menuView === 'simple' && routeCount === 0
+              ...(menuView !== 'complete' && routeCount === 0
                 ? { saudiRoutes: defaultSaudiRoutes() }
                 : {}),
             })

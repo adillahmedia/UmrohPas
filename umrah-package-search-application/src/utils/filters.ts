@@ -1587,6 +1587,11 @@ function matchesProgramFlightRoute(filters: Filters, pkg: Package): boolean {
 export function filterPackages(filters: Filters, packages: Package[]): Package[] {
   const routeAllowed = allowedSaudiRoutes(filters.saudiRoutes);
   const activeAirlines = getActiveAirlines(filters);
+  const hasTravelPreference = filters.travelBrands.length > 0;
+  const tokohFilter = normalizeTokohFilter(filters.tokoh);
+  const hasTokohPreference =
+    tokohFilter.tokohIds.length > 0 || tokohFilter.mendampingi !== 'neutral';
+
   return packages.filter((pkg) => {
     if (filters.airports.length === 0 || !filters.airports.includes(pkg.airportCode)) return false;
     if (!routeAllowed.includes(pkg.saudiRoute)) return false;
@@ -1606,8 +1611,15 @@ export function filterPackages(filters: Filters, packages: Package[]): Package[]
     if (!matchesProgramFlightRoute(filters, pkg)) return false;
     if (activeAirlines.length > 0 && !activeAirlines.includes(pkg.aircraft)) return false;
     if (!matchCabin(filters.cabin, pkg)) return false;
-    if (filters.travelBrands.length > 0 && !filters.travelBrands.includes(pkg.travelBrand)) return false;
-    if (!matchTokoh(filters.tokoh, pkg)) return false;
+
+    // Travel and Tokoh are additive alternatives, not a required Travel ∩ Tokoh pairing.
+    // Other active filters still intersect with this combined organizer preference.
+    if (hasTravelPreference || hasTokohPreference) {
+      const matchesTravel = hasTravelPreference && filters.travelBrands.includes(pkg.travelBrand);
+      const matchesTokoh = hasTokohPreference && matchTokoh(tokohFilter, pkg);
+      if (!matchesTravel && !matchesTokoh) return false;
+    }
+
     if (!matchHotel(filters.makkahHotel, pkg.makkahHotel, makkahHotels)) return false;
     if (!matchHotel(filters.madinahHotel, pkg.madinahHotel, madinahHotels)) return false;
     if (!getEffectivePackagePricing(pkg, filters.price)) return false;

@@ -163,20 +163,30 @@ export function TravelTokohFilterBody({
 
   const tokohSummary = useMemo(() => describeTokohFilter(current), [current]);
 
+  const additiveHelp = (
+    <p className="text-[11px] leading-relaxed text-slate-500">
+      Jika Travel dan Tokoh sama-sama dipilih, hasil dapat cocok melalui salah satu pilihan—tidak harus keduanya sekaligus.
+    </p>
+  );
+
   if (current.mode === 'travel') {
     return (
-      <MultiSelect
-        options={travelOptions}
-        selected={selectedTravels}
-        onChange={onChangeTravels}
-        placeholder="Pilih travel agency"
-        searchPlaceholder="Cari nama travel atau tokoh afiliasi..."
-      />
+      <div className="space-y-2.5">
+        {additiveHelp}
+        <MultiSelect
+          options={travelOptions}
+          selected={selectedTravels}
+          onChange={onChangeTravels}
+          placeholder="Pilih travel agency"
+          searchPlaceholder="Cari nama travel atau tokoh afiliasi..."
+        />
+      </div>
     );
   }
 
   return (
     <div className="space-y-2.5">
+      {additiveHelp}
       <div>
         <div className="mb-1.5 flex items-center gap-1.5">
           <span className="text-xs font-medium text-slate-500">Tokoh</span>

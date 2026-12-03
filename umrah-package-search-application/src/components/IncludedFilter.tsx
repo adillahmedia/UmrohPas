@@ -97,7 +97,7 @@ function TriStateLegend() {
         <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded bg-[#962642] text-white">
           <X className="h-2.5 w-2.5" strokeWidth={3} />
         </span>
-        <span>Dilarang ada ;</span>
+        <span>Dilarang ada</span>
       </span>
       <span className="inline-flex items-center gap-1">
         <span className="h-3.5 w-3.5 shrink-0 rounded border border-slate-300 bg-white" />

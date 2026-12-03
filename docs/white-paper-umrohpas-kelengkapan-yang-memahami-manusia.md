@@ -180,25 +180,20 @@ Kelengkapan tanpa desain yang baik akan menghasilkan kebingungan.
 
 Inilah alasan UmrohPas tidak memaksa seluruh pengguna melihat seluruh kemampuan sistem sekaligus.
 
-Pada landing page tersedia:
+Pada landing page tersedia tiga pilihan tingkat tampilan:
 
 ### Simpel
-> Belum pernah Umroh atau belum banyak paham industri Umroh.
+> Ramah untuk pengguna yang baru memulai.
+
+### Detail
+> Ditujukan bagi penggiat Umroh yang ingin memahami pilihan dengan lebih mendalam.
 
 ### Lengkap
-> Sudah Umroh beberapa kali atau cukup paham industri Umroh.
+> Untuk pengguna yang ingin membuka seluruh kedalaman pencarian.
 
-Mode Simpel menyembunyikan sebagian filter lanjutan, sementara nilai dasarnya tetap dipertahankan.
+Ketiganya merupakan pilihan pada satu sistem, bukan produk atau mesin pencarian yang berbeda. Dalam prototype saat ini, **Simpel dan Detail belum memiliki set kontrol yang berbeda**; keduanya menampilkan tingkat kontrol yang sama. **Lengkap** membuka sejumlah kontrol lanjutan, termasuk Rute Saudi dan rincian Harga Termasuk. Perbedaan tampilan Simpel–Detail yang lebih terperinci masih menjadi ruang pengembangan.
 
-Mode Lengkap membuka seluruh kemampuan pencarian.
-
-Dengan demikian, UmrohPas tidak perlu membuat:
-
-- website untuk pemula;
-- website untuk veteran;
-- atau dua produk berbeda.
-
-Satu sistem dapat melayani dua tingkat pemahaman.
+Dengan demikian, UmrohPas mengarah pada satu sistem yang dapat melayani pengguna dengan tingkat pemahaman berbeda, tanpa mengklaim bahwa seluruh perbedaan antartingkat telah selesai diimplementasikan.
 
 ---
 
@@ -304,7 +299,9 @@ Untuk pengguna yang sudah mengenal perjalanan Umroh dan ingin menimbang lebih ba
 
 Untuk pengguna yang ingin membuka seluruh kedalaman pencarian hingga detail yang paling spesifik.
 
-Yang penting: **ketiganya tetap menggunakan fondasi data dan mesin pencarian yang sama.**
+Dalam prototype saat ini, pilihan **Simpel** dan **Detail** belum mengubah set kontrol yang ditampilkan; keduanya berbagi tingkat tampilan yang sama. **Lengkap** membuka kontrol lanjutan seperti Rute Saudi dan rincian Harga Termasuk. Dengan demikian, tiga pilihan tingkat tampilan sudah tersedia, tetapi pemisahan perilaku Simpel–Detail belum sepenuhnya diimplementasikan.
+
+Yang penting: **ketiganya menggunakan fondasi data dan mesin pencarian yang sama.**
 
 Ini adalah keputusan yang lebih baik daripada membuat tiga website terpisah.
 
@@ -427,7 +424,7 @@ melainkan kurang lebih:
 
 > **“Bandara ini tidak menyediakan rute Umroh Reguler Langsung, tetapi menyediakan Feeder Domestik dan Transit Internasional.”**
 
-Peringatan rute tersebut berlaku untuk Umroh Reguler; pilihan Langsung dan Transit Internasional tidak digunakan untuk mengunci atau mencocokkan paket Umroh Plus maupun Tur Transit. Pada versi prototype ini, pilihan maskapai untuk Umroh Plus dan Tur Transit belum diberi aturan kunci berdasarkan destinasi dan urutan itinerary. Hasil tetap memeriksa program/destinasi dan maskapai yang tercatat pada paket, tetapi UI belum menyimpulkan relasi rute tetap, alternatif, atau bersyarat dari nama destinasi.
+Peringatan rute tersebut berlaku untuk Umroh Reguler; pilihan Langsung dan Transit Internasional tidak digunakan untuk mengunci atau mencocokkan paket Umroh Plus maupun Tur Transit. Pada versi prototype ini, pilihan maskapai untuk Umroh Plus dan Tur Transit belum diberi aturan kunci berdasarkan destinasi dan urutan itinerary. Jika pengguna memilih destinasi dan maskapai sekaligus, hasil harus memenuhi keduanya pada **catatan paket/itinerary yang sama**. Namun, UI belum menyimpulkan relasi rute tetap, pilihan utama, alternatif, atau bersyarat dari nama destinasi; aturan tersebut memerlukan data itinerary yang terverifikasi.
 
 Bahkan tersedia jalan pintas untuk mengaktifkan pilihan yang relevan.
 
@@ -519,7 +516,7 @@ Namun ada perbedaan besar antara:
 - penasihat;
 - dan tokoh yang benar-benar ikut mendampingi keberangkatan tertentu.
 
-Sub-menu **Travel** dan **Tokoh** membantu pengguna mencari dua jenis informasi tersebut tanpa menganggap bahwa satu travel hanya terkait dengan satu tokoh atau sebaliknya. Keduanya memiliki pilihan dan ketersediaan masing-masing; memilih salah satu tidak otomatis mengubah pilihan pada sub-menu yang lain.
+Sub-menu **Travel** dan **Tokoh** membantu pengguna mencari dua jenis informasi tersebut tanpa menganggap bahwa satu travel hanya terkait dengan satu tokoh atau sebaliknya. Keduanya memiliki pilihan dan ketersediaan masing-masing; memilih salah satu tidak otomatis mengubah pilihan pada sub-menu yang lain. Jika keduanya dipilih, preferensinya bersifat **aditif**: paket dapat cocok melalui Travel yang dipilih **atau** melalui kriteria Tokoh/Mendampingi yang dipilih. Sistem tidak mensyaratkan Tokoh tersebut harus berafiliasi dengan Travel yang dipilih. Filter lain seperti tanggal, program, dan bandara tetap berlaku secara terpisah seperti biasa.
 
 ### Memilih Tokoh
 
@@ -785,8 +782,9 @@ Tas Portabel sendiri kemudian diperdalam menjadi:
 
 - Tas Multifungsi
 - Tas Sandal
+- Ransel Premium
 
-dengan keterangan agar istilah tidak menyesatkan pengguna.
+dengan keterangan agar istilah tidak menyesatkan pengguna. Pilihan Mukenah ditampilkan dengan label **Mukenah (Akhwat)**.
 
 Mengapa harus sedetail itu?
 

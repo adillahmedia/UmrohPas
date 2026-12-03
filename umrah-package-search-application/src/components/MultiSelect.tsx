@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, ChevronDown, Lock, Search, Unlock, X } from 'lucide-react';
 import { cn } from '../utils/cn';
+import { matchSearchOptions } from '../utils/searchMatching';
 import { useClickOutside } from './ui';
 
 export interface OptionUnlockChoice {
@@ -13,6 +14,7 @@ export interface Option {
   label: string;
   sublabel?: string;
   searchTerms?: string;
+  searchAliases?: string[];
   locked?: boolean;
   lockReason?: string;
   unlockPrompt?: string;
@@ -57,13 +59,17 @@ export function MultiSelect({
 
   const optionMap = useMemo(() => new Map(options.map((o) => [o.value, o])), [options]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return options;
-    return options.filter((o) =>
-      `${o.label} ${o.sublabel ?? ''} ${o.searchTerms ?? ''}`.toLowerCase().includes(q),
-    );
-  }, [options, query]);
+  const searchMatches = useMemo(() => matchSearchOptions(options, query), [options, query]);
+  const filtered = useMemo(() => searchMatches.map((match) => match.option), [searchMatches]);
+  const fuzzyMatchValues = useMemo(
+    () => new Set(searchMatches.filter((match) => match.kind === 'fuzzy').map((match) => match.option.value)),
+    [searchMatches],
+  );
+  const exactMatchCount = useMemo(
+    () => searchMatches.filter((match) => match.kind === 'direct').length,
+    [searchMatches],
+  );
+  const firstFuzzyMatch = searchMatches.find((match) => match.kind === 'fuzzy')?.option;
 
   const availableOptions = useMemo(() => filtered.filter((o) => !o.locked), [filtered]);
   const lockedOptions = useMemo(() => filtered.filter((o) => o.locked), [filtered]);
@@ -156,6 +162,12 @@ export function MultiSelect({
               />
             </div>
           )}
+          {query.trim() && exactMatchCount === 0 && firstFuzzyMatch && (
+            <p role="status" className="border-b border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Tidak ada ejaan persis. Mungkin maksud Anda: <strong>{firstFuzzyMatch.label}</strong>
+              {firstFuzzyMatch.sublabel && <> — {firstFuzzyMatch.sublabel}</>}?
+            </p>
+          )}
           <ul role="listbox" aria-multiselectable className="max-h-72 overflow-y-auto py-1">
             {filtered.length === 0 && (
               <li className="px-3 py-4 text-center text-sm text-slate-500">Tidak ditemukan</li>
@@ -179,7 +191,14 @@ export function MultiSelect({
                       {checked && <Check className="h-3 w-3" strokeWidth={3} />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-slate-800">{o.label}</span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="block truncate text-sm font-medium text-slate-800">{o.label}</span>
+                        {fuzzyMatchValues.has(o.value) && (
+                          <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                            Saran ejaan
+                          </span>
+                        )}
+                      </span>
                       {o.sublabel && <span className="block truncate text-xs text-slate-500">{o.sublabel}</span>}
                     </span>
                   </button>

@@ -23,7 +23,7 @@ export const ALL_FLIGHT_CATEGORIES: FlightCategory[] = [
 
 export const flightCategoryLabels: Record<FlightCategory, string> = {
   direct: 'Langsung',
-  hub_domestic: 'Langsung (Hub Domestik)',
+  hub_domestic: 'Feeder Domestik',
   transit_international: 'Transit Internasional',
 };
 
@@ -33,26 +33,26 @@ export const flightCategoryLabels: Record<FlightCategory, string> = {
  * Updating an airport's `flightCategories` automatically updates all filter availability & warnings.
  */
 export const airports: Airport[] = [
-  { code: 'CGK', name: 'Soekarno-Hatta', city: 'Jakarta', flightCategories: ['direct', 'transit_international'] },
-  { code: 'SUB', name: 'Juanda', city: 'Surabaya', flightCategories: ['direct', 'hub_domestic', 'transit_international'] },
-  { code: 'KNO', name: 'Kualanamu', city: 'Medan', flightCategories: ['direct', 'hub_domestic', 'transit_international'] },
-  { code: 'UPG', name: 'Sultan Hasanuddin', city: 'Makassar', flightCategories: ['direct', 'hub_domestic', 'transit_international'] },
+  { code: 'CGK', name: 'Soekarno-Hatta', city: 'Jakarta', searchAliases: ['Sukarno Hatta', 'Cengkareng'], flightCategories: ['direct', 'transit_international'] },
+  { code: 'SUB', name: 'Juanda', city: 'Surabaya', searchAliases: ['Djuanda'], flightCategories: ['direct', 'hub_domestic', 'transit_international'] },
+  { code: 'KNO', name: 'Kualanamu', city: 'Medan', searchAliases: ['Kuala Namu'], flightCategories: ['direct', 'hub_domestic', 'transit_international'] },
+  { code: 'UPG', name: 'Sultan Hasanuddin', city: 'Makassar', searchAliases: ['Sultan Hasanudin'], flightCategories: ['direct', 'hub_domestic', 'transit_international'] },
   { code: 'KJT', name: 'Kertajati', city: 'Majalengka', flightCategories: ['direct', 'transit_international'] },
-  { code: 'SRG', name: 'Ahmad Yani', city: 'Semarang', flightCategories: ['hub_domestic'] },
-  { code: 'YIA', name: 'Yogyakarta International', city: 'Yogyakarta', flightCategories: ['hub_domestic', 'transit_international'] },
-  { code: 'SOC', name: 'Adi Soemarmo', city: 'Solo', flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'SRG', name: 'Ahmad Yani', city: 'Semarang', searchAliases: ['Achmad Yani'], flightCategories: ['hub_domestic'] },
+  { code: 'YIA', name: 'Yogyakarta International', city: 'Yogyakarta', searchAliases: ['Jogja', 'Yogya', 'Jogjakarta', 'Djokjakarta'], flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'SOC', name: 'Adi Soemarmo', city: 'Solo', searchAliases: ['Adi Sumarmo', 'Adisumarmo', 'Surakarta'], flightCategories: ['hub_domestic', 'transit_international'] },
   { code: 'BTH', name: 'Hang Nadim', city: 'Batam', flightCategories: ['hub_domestic', 'transit_international'] },
-  { code: 'PLM', name: 'Sultan Mahmud Badaruddin II', city: 'Palembang', flightCategories: ['hub_domestic', 'transit_international'] },
-  { code: 'PKU', name: 'Sultan Syarif Kasim II', city: 'Pekanbaru', flightCategories: ['hub_domestic', 'transit_international'] },
-  { code: 'PDG', name: 'Minangkabau', city: 'Padang', flightCategories: ['hub_domestic', 'transit_international'] },
-  { code: 'BPN', name: 'Sultan Aji Muhammad Sulaiman', city: 'Balikpapan', flightCategories: ['hub_domestic', 'transit_international'] },
-  { code: 'BDJ', name: 'Syamsudin Noor', city: 'Banjarmasin', flightCategories: ['hub_domestic'] },
-  { code: 'LOP', name: 'Lombok International', city: 'Lombok', flightCategories: ['hub_domestic'] },
-  { code: 'DPS', name: 'Ngurah Rai', city: 'Denpasar', flightCategories: ['hub_domestic', 'transit_international'] },
-  { code: 'BTJ', name: 'Sultan Iskandar Muda', city: 'Banda Aceh', flightCategories: ['hub_domestic', 'transit_international'] },
-  { code: 'HLP', name: 'Halim Perdanakusuma', city: 'Jakarta', flightCategories: ['direct', 'hub_domestic'] },
-  { code: 'MDC', name: 'Sam Ratulangi', city: 'Manado', flightCategories: ['hub_domestic'] },
-  { code: 'BDO', name: 'Husein Sastranegara', city: 'Bandung', flightCategories: ['hub_domestic'] },
+  { code: 'PLM', name: 'Sultan Mahmud Badaruddin II', city: 'Palembang', searchAliases: ['Sultan Mahmud Badarudin II'], flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'PKU', name: 'Sultan Syarif Kasim II', city: 'Pekanbaru', searchAliases: ['Sultan Syarif Qasim II'], flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'PDG', name: 'Minangkabau', city: 'Padang', searchAliases: ['Minang Kabau'], flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'BPN', name: 'Sultan Aji Muhammad Sulaiman', city: 'Balikpapan', searchAliases: ['Sepinggan', 'Sultan Aji Mohammad Sulaiman'], flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'BDJ', name: 'Syamsudin Noor', city: 'Banjarmasin', searchAliases: ['Syamsuddin Noor'], flightCategories: ['hub_domestic'] },
+  { code: 'LOP', name: 'Lombok International', city: 'Lombok', searchAliases: ['Zainuddin Abdul Madjid'], flightCategories: ['hub_domestic'] },
+  { code: 'DPS', name: 'Ngurah Rai', city: 'Denpasar', searchAliases: ['I Gusti Ngurah Rai'], flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'BTJ', name: 'Sultan Iskandar Muda', city: 'Banda Aceh', searchAliases: ['Kutaraja'], flightCategories: ['hub_domestic', 'transit_international'] },
+  { code: 'HLP', name: 'Halim Perdanakusuma', city: 'Jakarta', searchAliases: ['Halim'], flightCategories: ['direct', 'hub_domestic'] },
+  { code: 'MDC', name: 'Sam Ratulangi', city: 'Manado', searchAliases: ['Samratulangi'], flightCategories: ['hub_domestic'] },
+  { code: 'BDO', name: 'Husein Sastranegara', city: 'Bandung', searchAliases: ['Husin Sastranegara'], flightCategories: ['hub_domestic'] },
 ];
 
 /**
@@ -169,8 +169,8 @@ export const saudiRoutes: string[] = [
   'MED - JED (Madinah Dulu)',
   'JED - JED (Makkah Dulu)',
   'JED - JED (Madinah Dulu)',
-  'Landing selain JED/MED (Makkah Dulu)',
-  'Landing selain JED/MED (Madinah Dulu)',
+  'Landing lainnya (Makkah Dulu)',
+  'Landing lainnya (Madinah Dulu)',
 ];
 
 export const travelDaysOptions = [
@@ -200,7 +200,12 @@ export const makkahHotels: HotelInfo[] = [
   { name: 'Makkah Millennium Hotel', stars: '4', distance: 300 },
   { name: 'Ajyad Makkah Hotel', stars: '4', distance: 350 },
   { name: 'Al Kiswah Towers', stars: '3', distance: 500 },
-  { name: 'Dar Al Eiman Royal', stars: '3', distance: 650 },
+  {
+    name: 'Dar Al Eiman Royal',
+    stars: '3',
+    distance: 650,
+    searchAliases: ['Darul Iman Royal', 'Dar Al-Eiman Royal', 'Dar Al Eiman'],
+  },
   { name: 'Emaar Al Khalil Hotel', stars: '3', distance: 800 },
   { name: 'Grand Makkah Hotel', stars: '3', distance: 900 },
   { name: 'Al Ghufran Safwa', stars: '3', distance: 950 },
@@ -228,7 +233,12 @@ export const madinahHotels: HotelInfo[] = [
   { name: 'Saja Al Madinah', stars: '4', distance: 300 },
   { name: 'Al Aqeeq Hotel', stars: '4', distance: 350 },
   { name: 'Dallah Taibah Hotel', stars: '3', distance: 400 },
-  { name: 'Al Eiman Taibah', stars: '3', distance: 450 },
+  {
+    name: 'Al Eiman Taibah',
+    stars: '3',
+    distance: 450,
+    searchAliases: ['Al Iman Taibah', 'Al Eman Taibah', 'Al Imaan Taibah'],
+  },
   { name: 'Nozol Royal Inn', stars: '3', distance: 500 },
   { name: 'Rawdat Al Aqeeq', stars: '3', distance: 600 },
   { name: 'Mawaddah Al Madinah', stars: '3', distance: 700 },
@@ -384,8 +394,20 @@ export const includedFlatItems: IncludedFlatOption[] = [
   { key: 'kereta_haramain', label: 'Kereta Haramain', segment: 'trending', keywords: 'kereta cepat haramain high speed train' },
   { key: 'tur_thoif', label: 'Tur Thoif', segment: 'trending', keywords: 'tur thoif thaif kereta gantung' },
   { key: 'tur_jeddah_khaybar', label: 'Tur Jeddah & Khaybar', segment: 'trending', keywords: 'tur jeddah khaybar khaibar balad corniche' },
+  {
+    key: 'al_ula',
+    label: 'Al-Ula',
+    segment: 'trending',
+    keywords: 'al ula al-ula alula hegra madain saleh elephant rock maraya ekskursi tur sorotan arab saudi',
+  },
   { key: 'al_baik', label: 'Al-Baik', segment: 'trending', keywords: 'ayam al baik al-baik kuliner' },
   { key: 'kuliner_arab', label: 'Kuliner Arab', segment: 'trending', keywords: 'kuliner arab nasi mandhi kebuli kabsah' },
+  {
+    key: 'umroh_more_than_once',
+    label: 'Umroh > 1x',
+    segment: 'trending',
+    keywords: 'umroh lebih dari satu kali pernah umroh repeat pilgrim jamaah umroh kedua kali',
+  },
 ];
 
 export const includedLeafLabels: Record<IncludedLeafKey, string> = {
@@ -415,8 +437,10 @@ export const includedLeafLabels: Record<IncludedLeafKey, string> = {
   kereta_haramain: 'Kereta Cepat Haramain',
   tur_thoif: 'Tur Thoif',
   tur_jeddah_khaybar: 'Tur Jeddah & Khaybar',
+  al_ula: 'Al-Ula',
   al_baik: 'Ayam Al-Baik',
   kuliner_arab: 'Kuliner Arab',
+  umroh_more_than_once: 'Umroh > 1x',
 };
 
 /**

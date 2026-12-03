@@ -83,19 +83,30 @@ export function diffDays(a: string, b: string): number {
 
 export const transitLabels: Record<TransitType, string> = {
   direct: 'Langsung',
-  transit_domestic_overnight: 'Langsung (Hub Domestik · Menginap)',
-  transit_domestic_no_overnight: 'Langsung (Hub Domestik · Tidak Menginap)',
+  transit_domestic_overnight: 'Feeder Domestik · Menginap',
+  transit_domestic_no_overnight: 'Feeder Domestik · Tidak Menginap',
   transit_international_city_tour: 'Transit Internasional (City Tour)',
   transit_international_no_city_tour: 'Transit Internasional (Tanpa City Tour)',
 };
 
+function plusFeederLabel(pkg: Package): string {
+  if (pkg.domesticFeeder === 'none') return 'Tanpa Feeder Domestik';
+  if (pkg.domesticFeeder === 'overnight') return 'Feeder Domestik · Menginap';
+  if (pkg.domesticFeeder === 'no_overnight') return 'Feeder Domestik · Tidak Menginap';
+  return 'Feeder Domestik · Belum diketahui';
+}
+
 export function flightSummary(pkg: Package): string {
-  if (pkg.transitType === 'direct') return 'Langsung';
-  if (pkg.transitType.startsWith('transit_domestic')) return 'Langsung (Hub Domestik)';
+  if (pkg.plusTour) return plusFeederLabel(pkg);
+  if (pkg.domesticFeeder === 'overnight') return 'Feeder Domestik · Menginap';
+  if (pkg.domesticFeeder === 'no_overnight') return 'Feeder Domestik · Tidak Menginap';
+  if (pkg.domesticFeeder === 'none' || pkg.transitType === 'direct') return 'Langsung';
+  if (pkg.transitType.startsWith('transit_domestic')) return 'Feeder Domestik';
   return 'Transit Internasional';
 }
 
 export function flightDetail(pkg: Package): string {
+  if (pkg.plusTour) return `Program Umroh Plus · ${plusFeederLabel(pkg)}`;
   if (pkg.transitType === 'direct') return 'Penerbangan langsung tanpa transit';
   return `${transitLabels[pkg.transitType]}${pkg.transitCity ? ` · ${pkg.transitCity}, ${pkg.transitCountry}` : ''}`;
 }

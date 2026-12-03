@@ -89,6 +89,7 @@ export interface AirportFlightWarning {
  * Driven purely by `airport.flightCategories` in `constants.ts` (zero hardcoded text).
  */
 export function getAirportFlightWarnings(filters: Filters): AirportFlightWarning[] {
+  if (!filters.programPlus.regular) return [];
   const selectedCats = getSelectedFlightCategories(filters.flightTypes);
   if (selectedCats.length === 0 || filters.airports.length === 0) return [];
 
@@ -106,8 +107,8 @@ export function getAirportFlightWarnings(filters: Filters): AirportFlightWarning
 
     const message =
       airport.flightCategories.length > 0
-        ? `Bandara ${airport.city} (${airport.code}) tidak menyediakan Tipe Penerbangan: ${formatIndonesianList(unsupportedLabels, 'dan')}, tapi tersedia di Tipe Penerbangan ${formatIndonesianList(availableLabels, 'dan')}.`
-        : `Bandara ${airport.city} (${airport.code}) saat ini belum menyediakan Tipe Penerbangan: ${formatIndonesianList(unsupportedLabels, 'dan')}.`;
+        ? `Bandara ${airport.city} (${airport.code}) tidak menyediakan rute Umroh Reguler ${formatIndonesianList(unsupportedLabels, 'dan')}, tetapi menyediakan ${formatIndonesianList(availableLabels, 'dan')}.`
+        : `Bandara ${airport.city} (${airport.code}) saat ini belum menyediakan rute Umroh Reguler ${formatIndonesianList(unsupportedLabels, 'dan')}.`;
 
     warnings.push({
       airportCode: airport.code,
@@ -147,20 +148,23 @@ function formatAirportPreview(codes: string[], max = 3): string {
  * - Mode B One-Tap Unlock choices (additive multi-select)
  */
 export function evaluateAirlineCompatibility(airline: Airline, filters: Filters): AirlineCompatibility {
+  const hasPlusFamily = filters.programPlus.majorPlus || filters.programPlus.stopoverPlus;
   const effectiveCats = getEffectiveFlightCategories(filters.flightTypes);
   const cf = normalizeCabinFilter(filters.cabin);
   const selectedAirportObjs = filters.airports
     .map((code) => airports.find((a) => a.code === code))
     .filter((a): a is NonNullable<typeof a> => Boolean(a));
 
-  const matchesFlightType = airline.flightCategories.some((c) => effectiveCats.includes(c));
+  const matchesFlightType =
+    hasPlusFamily || airline.flightCategories.some((c) => effectiveCats.includes(c));
   const matchesAirport =
     selectedAirportObjs.length === 0 ||
     selectedAirportObjs.some((a) => airline.airportCodes.includes(a.code));
   const matchesCabin = airline.cabinClasses.some((c) => cf.classes.includes(c));
 
-  const hasFeasiblePair =
-    selectedAirportObjs.length === 0
+  const hasFeasiblePair = hasPlusFamily
+    ? matchesAirport
+    : selectedAirportObjs.length === 0
       ? matchesFlightType
       : selectedAirportObjs.some(
           (a) =>
@@ -233,7 +237,7 @@ export function evaluateAirlineCompatibility(airline: Airline, filters: Filters)
     return {
       unlocked: false,
       reason: `${airportPrefix}${formattedCats}${cabinSuffix}`,
-      unlockPrompt: `Aktifkan Tipe Penerbangan untuk ${airline.name}:`,
+      unlockPrompt: `Aktifkan opsi rute Umroh Reguler untuk ${airline.name}:`,
       unlockChoices: targetCats.map((cat) => ({
         label: `+ ${flightCategoryLabels[cat]}${cabinChoiceSuffix}`,
         apply: (f) => ({

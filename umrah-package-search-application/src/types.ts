@@ -18,6 +18,14 @@ export interface FlightTypes {
   transitInternationalNoCityTour: boolean;
 }
 
+/** Tri-state filter for domestic feeder presence: include, exclude, or no constraint. */
+export interface DomesticFeederFilterValue {
+  state: IncludedTriState;
+}
+
+export type DomesticFeederStatus = 'none' | 'overnight' | 'no_overnight' | 'unknown';
+export type ProgramItineraryOrder = 'ksa_first' | 'plus_destination_first' | 'unknown';
+
 export interface SaudiRoutesFilter {
   jedMed: boolean;
   medJed: boolean;
@@ -56,8 +64,10 @@ export type IncludedFlatKey =
   | 'kereta_haramain'
   | 'tur_thoif'
   | 'tur_jeddah_khaybar'
+  | 'al_ula'
   | 'al_baik'
-  | 'kuliner_arab';
+  | 'kuliner_arab'
+  | 'umroh_more_than_once';
 
 export type IncludedLeafKey =
   | IncludedFlatKey
@@ -117,7 +127,7 @@ export type AfiliasiType = 'pemilik' | 'ambasador';
 export interface TokohCatalogItem {
   id: string;
   name: string;
-  descriptor: string;
+  searchAliases?: string[];
 }
 
 export interface TravelTokohAffiliation {
@@ -128,7 +138,6 @@ export interface TravelTokohAffiliation {
 export interface PackageTokohEntry {
   tokohId: string;
   name: string;
-  descriptor: string;
   /** Physically flies & accompanies jamaah on this exact departure date */
   mendampingi: boolean;
   /** 'pemilik' if travel owner; 'ambasador' for everything else (BA, advisor, influencer, 1x guest) */
@@ -140,10 +149,8 @@ export type TravelTokohSubMode = 'travel' | 'tokoh';
 export interface TokohFilterValue {
   mode: TravelTokohSubMode;
   tokohIds: string[];
-  mendampingi: boolean;
-  afiliasi: boolean;
-  pemilik: boolean;
-  ambasador: boolean;
+  /** Require, forbid, or leave unconstrained whether the selected tokoh accompanies the package. */
+  mendampingi: IncludedTriState;
 }
 
 export type CabinClass = 'economy' | 'business' | 'first_jet';
@@ -223,7 +230,7 @@ export interface ProgramPlusFilterValue {
   stopoverPlus: boolean;
   /** Selected Tier 2 child destination IDs (follows 3-state shadow-check rules) */
   stopoverDestinations: PlusStopoverDestinationId[];
-  /** Include Regular packages that offer selected Tier 2 tour (e.g. Al-Ula) as paid Add-on */
+  /** Include Regular packages that offer a selected stopover destination as a paid add-on */
   allowStopoverAddon: boolean;
 }
 
@@ -252,7 +259,11 @@ export interface Filters {
   departureDateEnd: string;
   travelDays: string[];
   programPlus: ProgramPlusFilterValue;
+  /** Flight options shown for Umroh Reguler */
   flightTypes: FlightTypes;
+  /** Domestic feeder choices are independent for each multi-destination program family. */
+  majorPlusFeeder: DomesticFeederFilterValue;
+  transitTourFeeder: DomesticFeederFilterValue;
   airports: string[];
   saudiRoutes: SaudiRoutesFilter;
   aircrafts: string[];
@@ -277,6 +288,23 @@ export interface HotelInfo {
   stars: string;
   distance: number;
   maxOccupancy?: number;
+  searchAliases?: string[];
+}
+
+export type RepeatUmrahAvailability = 'included' | 'optional' | 'not_offered' | 'unknown';
+export type RepeatUmrahRequestStatus = 'accepted' | 'case_by_case' | 'declined' | 'unknown';
+
+/** Operational package policy only; this does not assert a religious ruling. */
+export interface RepeatUmrahSupport {
+  /** A second/third Umroh is part of the published or package-coordinated itinerary. */
+  groupSchedule: RepeatUmrahAvailability;
+  /** Travel facilitates transport/access to a Miqat; this is not itself a group Umroh ritual. */
+  miqatFacilitation: RepeatUmrahAvailability;
+  miqatLocations?: string[];
+  /** Whether a pilgrim can request an additional Umroh outside the scheduled itinerary. */
+  onRequest: RepeatUmrahRequestStatus;
+  evidence?: string;
+  verifiedAt?: string;
 }
 
 export interface Package {
@@ -287,6 +315,10 @@ export interface Package {
   departureDate: string;
   travelDays: number;
   transitType: TransitType;
+  /** Explicit route leg independent from destination/international-tour classification. */
+  domesticFeeder: DomesticFeederStatus;
+  /** Order of Saudi and Plus destinations where applicable; not currently a search filter. */
+  itineraryOrder: ProgramItineraryOrder;
   transitCity?: string;
   transitCountry?: string;
   airport: string;
@@ -306,6 +338,8 @@ export interface Package {
   includedKeys: IncludedLeafKey[];
   /** Optional paid add-ons / upgrades (not in base price), mapped to estimated IDR per pax */
   upgradeableItems?: Partial<Record<IncludedLeafKey, number>>;
+  /** Explicit, evidence-backed operational policy for repeat Umroh support */
+  repeatUmrahSupport: RepeatUmrahSupport;
   /** Figures associated with this package (travel affiliations + departure accompaniment) */
   tokoh: PackageTokohEntry[];
   includes: string[];
@@ -319,6 +353,8 @@ export interface Airport {
   code: string;
   name: string;
   city: string;
+  /** Curated alternate names/spellings for forgiving departure-airport search. */
+  searchAliases?: string[];
   flightCategories: FlightCategory[];
 }
 
@@ -335,6 +371,7 @@ export interface TravelAgency {
   contact: string;
   phone: string;
   affiliations?: TravelTokohAffiliation[];
+  searchAliases?: string[];
 }
 
 export type SortKey = 'recommended' | 'price-asc' | 'price-desc' | 'rating' | 'days';

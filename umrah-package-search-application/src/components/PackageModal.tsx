@@ -315,7 +315,6 @@ export function PackageModal({ pkg, onClose, priceFilter }: Props) {
                   >
                     <div>
                       <p className="text-sm font-semibold text-slate-900">{t.name}</p>
-                      <p className="text-xs text-slate-500">{t.descriptor}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {t.mendampingi ? (

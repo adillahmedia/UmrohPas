@@ -118,6 +118,7 @@ export function HotelFilterBody({ hotels, value, onChange, cityLabel, mosqueName
           label: h.name,
           sublabel: `${starText} · ${h.distance} m ke ${mosqueName}`,
           searchTerms: `${h.name} ${h.stars} ${starText} ${h.distance}m`,
+          searchAliases: h.searchAliases,
           locked: !compat.unlocked,
           lockReason: compat.reason,
           unlockPrompt: compat.unlockPrompt,

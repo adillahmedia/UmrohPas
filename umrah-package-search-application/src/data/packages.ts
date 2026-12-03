@@ -1,5 +1,6 @@
 import type {
   CurrencyCode,
+  DomesticFeederStatus,
   FlightCategory,
   HotelInfo,
   IncludedLeafKey,
@@ -9,6 +10,8 @@ import type {
   PackagePlusUpgrade,
   PackageTokohEntry,
   RoomType,
+  RepeatUmrahSupport,
+  ProgramItineraryOrder,
   TransitType,
 } from '../types';
 import {
@@ -28,6 +31,14 @@ function categoryOfTransit(t: TransitType): FlightCategory {
   if (t === 'direct') return 'direct';
   if (t.startsWith('transit_domestic')) return 'hub_domestic';
   return 'transit_international';
+}
+
+function inferDomesticFeeder(transit: TransitType): DomesticFeederStatus {
+  if (transit === 'direct') return 'none';
+  if (transit === 'transit_domestic_overnight') return 'overnight';
+  if (transit === 'transit_domestic_no_overnight') return 'no_overnight';
+  // Legacy international-transit records did not describe whether a domestic feeder also occurred.
+  return 'unknown';
 }
 
 function findHotel(list: HotelInfo[], name: string): HotelInfo {
@@ -113,6 +124,9 @@ interface Spec {
   date: string;
   days: number;
   transit: TransitType;
+  /** Explicit domestic feeder leg; omitted legacy values are inferred only when unambiguous. */
+  domesticFeeder?: DomesticFeederStatus;
+  itineraryOrder?: ProgramItineraryOrder;
   via?: [string, string];
   airport: string;
   route: number;
@@ -131,6 +145,8 @@ interface Spec {
   accompanyingTokohIds?: string[];
   /** 1-time guest / special figures accompanying this departure (counted under Ambasador) */
   guestTokohIds?: string[];
+  /** Populate only from confirmed package-specific operational details. */
+  repeatUmrahSupport?: RepeatUmrahSupport;
   rating: number;
   promo?: boolean;
 }
@@ -150,7 +166,6 @@ function resolveTokoh(
     entries.push({
       tokohId: meta.id,
       name: meta.name,
-      descriptor: meta.descriptor,
       mendampingi: accompanyingIds.includes(meta.id),
       afiliasi: aff.afiliasi,
     });
@@ -164,7 +179,6 @@ function resolveTokoh(
     entries.push({
       tokohId: meta.id,
       name: meta.name,
-      descriptor: meta.descriptor,
       mendampingi: true,
       afiliasi: 'ambasador',
     });
@@ -223,9 +237,6 @@ function make(s: Spec): Package {
     if (dest.tier !== s.plusTour.tier) {
       throw new Error(`Paket ${s.id}: Tier destinasi ${dest.id} harus ${dest.tier}`);
     }
-    if (dest.requiresIntlTransitCityTour && s.transit !== 'transit_international_city_tour') {
-      throw new Error(`Paket ${s.id}: Destinasi luar Saudi (${dest.id}) wajib menggunakan transit_international_city_tour`);
-    }
     if (s.plusTour.saudiDays <= 0 || s.plusTour.saudiDays > s.days) {
       throw new Error(`Paket ${s.id}: saudiDays (${s.plusTour.saudiDays}) tidak valid terhadap days (${s.days})`);
     }
@@ -243,6 +254,8 @@ function make(s: Spec): Package {
     departureDate: s.date,
     travelDays: s.days,
     transitType: s.transit,
+    domesticFeeder: s.domesticFeeder ?? inferDomesticFeeder(s.transit),
+    itineraryOrder: s.itineraryOrder ?? 'unknown',
     transitCity: s.via?.[0],
     transitCountry: s.via?.[1],
     airport: airport.name,
@@ -259,6 +272,11 @@ function make(s: Spec): Package {
     roomPrices,
     includedKeys: s.included,
     upgradeableItems,
+    repeatUmrahSupport: s.repeatUmrahSupport ?? {
+      groupSchedule: 'unknown',
+      miqatFacilitation: 'unknown',
+      onRequest: 'unknown',
+    },
     tokoh,
     includes: buildIncludes(mk, md, s.included, cabin, s.plusTour),
     rating: s.rating,

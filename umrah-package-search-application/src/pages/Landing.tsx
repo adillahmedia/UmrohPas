@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AlertCircle, RotateCcw, Search, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
 import { FilterFields } from '../components/FilterFields';
 import { Logo } from '../components/Logo';
 import { allPackages } from '../data/packages';
 import { travelBrands } from '../data/travelAgencies';
 import type { Filters } from '../types';
-import { createDefaultFilters, describeSaudiRoutes } from '../utils/filters';
+import { createDefaultFilters, describeSaudiRoutes, filterPackages } from '../utils/filters';
 
 interface Props {
   filters: Filters;
@@ -21,6 +21,10 @@ const features = [
 
 export function Landing({ filters, onChange, onSearch }: Props) {
   const [submitted, setSubmitted] = useState(false);
+  const matchingPackageCount = useMemo(
+    () => filterPackages(filters, allPackages).length,
+    [filters],
+  );
 
   const errors: string[] = [];
   if (filters.airports.length === 0) {
@@ -54,7 +58,7 @@ export function Landing({ filters, onChange, onSearch }: Props) {
           backgroundSize: '48px 48px',
         }}
       >
-        <div className="mx-auto max-w-5xl px-4 pb-14 pt-12 sm:px-6 md:pt-16">
+        <div className="mx-auto max-w-6xl px-4 pb-14 pt-12 sm:px-6 md:pt-16">
           <div className="mx-auto max-w-2xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Pencarian paket umroh
@@ -87,7 +91,15 @@ export function Landing({ filters, onChange, onSearch }: Props) {
                 onClick={submit}
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-emerald-600 px-6 py-3.5 text-base font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
               >
-                <Search className="h-5 w-5" /> Cari Paket Umroh
+                <Search className="h-5 w-5" />
+                <span>Cari Paket Umroh</span>
+                <span
+                  aria-live="polite"
+                  aria-label={`${matchingPackageCount} paket cocok dengan filter aktif`}
+                  className="rounded-full bg-white/20 px-2.5 py-0.5 text-sm tabular-nums"
+                >
+                  {matchingPackageCount.toLocaleString('id-ID')}
+                </span>
               </button>
               <button
                 type="button"

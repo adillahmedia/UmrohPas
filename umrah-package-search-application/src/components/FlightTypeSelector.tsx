@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import type { FlightTypes } from '../types';
 import { cn } from '../utils/cn';
 import { normalizeFlightTypes } from '../utils/filters';
-import { Checkbox } from './ui';
+import { Checkbox, InfoPopover } from './ui';
 
 interface Props {
   value: FlightTypes;
@@ -74,7 +74,6 @@ export function FlightTypeSelector({ value, onChange }: Props) {
   const set = (patch: Partial<FlightTypes>) => onChange({ ...current, ...patch });
 
   const domesticSubShadow = !current.transitDomestic;
-  const internationalSubShadow = !current.transitInternational;
 
   return (
     <div className="space-y-3">
@@ -86,8 +85,8 @@ export function FlightTypeSelector({ value, onChange }: Props) {
       />
 
       <FlightOptionWithSubMenu
-        label="Langsung (Hub Domestik)"
-        description="Transit via kota hub di Indonesia"
+        label="Feeder Domestik"
+        description="Melanjutkan perjalanan melalui kota hub di Indonesia"
         checked={current.transitDomestic}
         onToggle={(v) =>
           set(
@@ -133,57 +132,30 @@ export function FlightTypeSelector({ value, onChange }: Props) {
         />
       </FlightOptionWithSubMenu>
 
-      <FlightOptionWithSubMenu
-        label="Transit Internasional"
-        description="Transit via bandara hub luar negeri"
-        checked={current.transitInternational}
-        onToggle={(v) =>
-          set(
-            v
-              ? {
-                  transitInternational: true,
-                  transitInternationalCityTour: true,
-                  transitInternationalNoCityTour: true,
-                }
-              : { transitInternational: false },
-          )
-        }
-      >
+      <div className="flex items-start justify-between gap-2">
         <Checkbox
-          checked={current.transitInternationalCityTour}
-          shadow={internationalSubShadow}
+          checked={current.transitInternational}
           onChange={(v) =>
             set(
               v
-                ? { transitInternational: true, transitInternationalCityTour: true }
-                : {
+                ? {
+                    transitInternational: true,
                     transitInternationalCityTour: false,
-                    transitInternational: current.transitInternationalNoCityTour
-                      ? current.transitInternational
-                      : false,
-                  },
+                    transitInternationalNoCityTour: true,
+                  }
+                : { transitInternational: false },
             )
           }
-          label="City Tour"
+          label="Transit Internasional"
+          description="Transit via bandara hub luar negeri"
+          className="flex-1"
         />
-        <Checkbox
-          checked={current.transitInternationalNoCityTour}
-          shadow={internationalSubShadow}
-          onChange={(v) =>
-            set(
-              v
-                ? { transitInternational: true, transitInternationalNoCityTour: true }
-                : {
-                    transitInternationalNoCityTour: false,
-                    transitInternational: current.transitInternationalCityTour
-                      ? current.transitInternational
-                      : false,
-                  },
-            )
-          }
-          label="Tanpa City Tour"
+        <InfoPopover
+          text="Penerbangan transit internasional umroh reguler tanpa city tour."
+          ariaLabel="Info Transit Internasional Reguler"
+          align="right"
         />
-      </FlightOptionWithSubMenu>
+      </div>
     </div>
   );
 }

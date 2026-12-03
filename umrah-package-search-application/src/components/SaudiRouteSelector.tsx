@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ChevronDown, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AlertCircle, ChevronDown, Info, X } from 'lucide-react';
 import type { SaudiRoutesFilter } from '../types';
 import { cn } from '../utils/cn';
 import { defaultSaudiRoutes, describeSaudiRoutes, normalizeSaudiRoutes } from '../utils/filters';
@@ -18,6 +18,7 @@ function RouteWithSubOptions({
   onToggleMakkahFirst,
   madinahFirst,
   onToggleMadinahFirst,
+  infoContent,
 }: {
   label: string;
   checked: boolean;
@@ -26,8 +27,10 @@ function RouteWithSubOptions({
   onToggleMakkahFirst: (v: boolean) => void;
   madinahFirst: boolean;
   onToggleMadinahFirst: (v: boolean) => void;
+  infoContent?: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(true);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   useEffect(() => {
     if (checked) setExpanded(true);
@@ -44,6 +47,19 @@ function RouteWithSubOptions({
     <div className="px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         <Checkbox checked={checked} onChange={handleParentToggle} label={label} className="flex-1" />
+        {infoContent && (
+          <button
+            type="button"
+            aria-label={`Informasi ${label}`}
+            aria-expanded={infoOpen}
+            aria-controls="other-landing-info"
+            title="Lihat informasi bandara lainnya"
+            onClick={() => setInfoOpen((open) => !open)}
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+          >
+            <Info className="h-4 w-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setExpanded((o) => !o)}
@@ -55,6 +71,16 @@ function RouteWithSubOptions({
           <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-200', expanded && 'rotate-180')} />
         </button>
       </div>
+      {infoOpen && infoContent && (
+        <div
+          id="other-landing-info"
+          role="region"
+          aria-label={`Informasi ${label}`}
+          className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-700"
+        >
+          {infoContent}
+        </div>
+      )}
       {expanded && (
         <div
           className={cn(
@@ -190,7 +216,56 @@ export function SaudiRouteSelector({ value, onChange }: Props) {
               }
             />
             <RouteWithSubOptions
-              label="Landing selain JED/MED"
+              label="Landing lainnya"
+              infoContent={
+                <div className="space-y-1.5 break-words">
+                  <p>Bandara selain JED/MED, seperti:</p>
+                  <ul className="list-disc space-y-0.5 pl-4">
+                    <li>
+                      <strong>Riyadh (RUH)</strong> – Bandara Internasional Raja Khalid
+                    </li>
+                    <li>
+                      <strong>Dammam (DMM)</strong> – Bandara Internasional Raja Fahd
+                    </li>
+                    <li>
+                      <strong>Ta'if (TIF)</strong> – Bandara Internasional Taif
+                    </li>
+                    <li>
+                      <strong>Buraidah / Al-Qassim (ELQ)</strong> – Bandara Internasional Pangeran Naif bin Abdulaziz
+                    </li>
+                    <li>
+                      <strong>Abha (AHB)</strong> – Bandara Internasional Abha
+                    </li>
+                    <li>
+                      <strong>Al-Hofuf / Al-Ahsa (HOF)</strong> – Bandara Internasional Al-Ahsa
+                    </li>
+                    <li>
+                      <strong>Ha'il (HAS)</strong> – Bandara Internasional Ha'il
+                    </li>
+                    <li>
+                      <strong>Al-'Ula (ULH)</strong> – Bandara Internasional Pangeran Abdul Majeed bin Abdulaziz
+                    </li>
+                    <li>
+                      <strong>Yanbu (YNB)</strong> – Bandara Internasional Pangeran Abdul Mohsin bin Abdulaziz
+                    </li>
+                    <li>
+                      <strong>Tabuk (TUU)</strong> – Bandara Tabuk
+                    </li>
+                    <li>
+                      <strong>Jizan (GIZ)</strong> – Bandara Jizan
+                    </li>
+                    <li>
+                      <strong>Neom (NUM)</strong> – Bandara Teluk Neom
+                    </li>
+                    <li>
+                      <strong>Sakakah / Al-Jouf (AJF)</strong> – Bandara Internasional Al-Jouf
+                    </li>
+                    <li>
+                      <strong>Hanak / Red Sea (RSI)</strong> – Bandara Internasional Laut Merah
+                    </li>
+                  </ul>
+                </div>
+              }
               checked={current.otherLanding}
               onToggle={(v) =>
                 set(

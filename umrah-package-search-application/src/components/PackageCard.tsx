@@ -118,6 +118,14 @@ export function PackageCard({
   const activeLeafLabels = new Set(
     matchBreakdown.baseIncludedKeys.map((k) => includedLeafLabels[k]),
   );
+  const plusTour = pkg.plusTour;
+  if (
+    matchBreakdown.baseIncludedKeys.includes('al_ula') &&
+    plusTour?.destinationId === 'al_ula'
+  ) {
+    const plusTourIncludedLabel = pkg.includes.find((label) => label.startsWith(plusTour.titleLabel));
+    if (plusTourIncludedLabel) activeLeafLabels.add(plusTourIncludedLabel);
+  }
   const sortedIncludes = [
     ...pkg.includes.filter((i) => activeLeafLabels.has(i)),
     ...pkg.includes.filter((i) => !activeLeafLabels.has(i)),

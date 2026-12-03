@@ -4,7 +4,7 @@
 
 ### Platform pencarian dan matching perjalanan Umroh yang menggabungkan kedalaman pengetahuan industri dengan pengalaman pengguna yang sederhana
 
-**Versi 1.0 — Tahap Prototype/MVP**
+**Versi 1.2 — Tahap Prototype/MVP**
 
 ---
 
@@ -16,7 +16,7 @@ Namun kenyataannya, semakin serius seseorang ingin memilih perjalanan yang sesua
 
 Bukan hanya harga.
 
-Ada tanggal dan durasi perjalanan, kota keberangkatan, jenis penerbangan, bandara transit, maskapai, kelas kabin, hotel di Makkah, hotel di Madinah, jarak hotel dari Masjidil Haram atau Masjid Nabawi, tipe kamar, fasilitas yang termasuk, fasilitas yang dapat di-upgrade, program Umroh Plus, tokoh yang mendampingi, tokoh yang memiliki atau membina travel, hingga detail-detail kecil yang baru terasa penting ketika perjalanan sudah dekat.
+Ada tanggal dan durasi perjalanan, kota keberangkatan, pilihan rute Umroh Reguler, Feeder Domestik untuk Umroh Plus dan Tur Transit, maskapai, kelas kabin, hotel di Makkah, hotel di Madinah, jarak hotel dari Masjidil Haram atau Masjid Nabawi, tipe kamar, fasilitas yang termasuk, fasilitas yang dapat di-upgrade, program Umroh Plus, tokoh yang mendampingi, tokoh yang memiliki atau membina travel, hingga detail-detail kecil yang baru terasa penting ketika perjalanan sudah dekat.
 
 Bagi orang yang sudah berkali-kali Umroh, banyak hal tersebut mungkin terasa biasa.
 
@@ -48,10 +48,11 @@ Pendekatan tersebut kemudian diterjemahkan ke dalam UI dan sistem pencarian yang
 - tanggal keberangkatan diperlakukan berdasarkan logika industri Umroh, bukan sekadar logika tiket wisata;
 - hotel Makkah dan Madinah dipisahkan karena kebutuhan jamaah memang berbeda;
 - harga mempertimbangkan tipe kamar dan variasi mata uang;
-- fasilitas dapat dibedakan antara **termasuk, bebas, tanpa, dan dapat di-upgrade**;
-- tokoh dibedakan berdasarkan hubungan nyata dengan travel atau keberangkatan;
+- fasilitas dapat dibedakan antara **Wajib ada, Dilarang ada, Kosong = Bebas, dan dapat di-upgrade**;
+- pilihan Tokoh langsung menyaring paket berdasarkan identitas, sementara Mendampingi menjadi kondisi tiga-keadaan dan Info Pemilik & Afiliasi menjelaskan hubungan tokoh dengan travel;
 - Umroh Plus tidak disamakan begitu saja dengan tur kecil yang terjadi selama transit;
-- dan pengguna dapat memilih antara **Tampilan Simpel** dan **Tampilan Lengkap** tanpa harus berpindah ke produk atau halaman berbeda.
+- rute Reguler dan pilihan feeder untuk program lintas negara dikelola dalam satu filter **Program Umroh**, dengan status aktif/nonaktif per keluarga program;
+- dan pengguna dapat memilih **Tampilan Menu Simpel, Detail, atau Lengkap** tanpa harus berpindah ke produk atau halaman berbeda.
 
 Dengan demikian, UmrohPas mengambil posisi bukan sebagai:
 
@@ -179,25 +180,20 @@ Kelengkapan tanpa desain yang baik akan menghasilkan kebingungan.
 
 Inilah alasan UmrohPas tidak memaksa seluruh pengguna melihat seluruh kemampuan sistem sekaligus.
 
-Pada landing page tersedia:
+Pada landing page tersedia tiga pilihan tingkat tampilan:
 
 ### Simpel
-> Belum pernah Umroh atau belum banyak paham industri Umroh.
+> Ramah untuk pengguna yang baru memulai.
+
+### Detail
+> Ditujukan bagi penggiat Umroh yang ingin memahami pilihan dengan lebih mendalam.
 
 ### Lengkap
-> Sudah Umroh beberapa kali atau cukup paham industri Umroh.
+> Untuk pengguna yang ingin membuka seluruh kedalaman pencarian.
 
-Mode Simpel menyembunyikan sebagian filter lanjutan, sementara nilai dasarnya tetap dipertahankan.
+Ketiganya merupakan pilihan pada satu sistem, bukan produk atau mesin pencarian yang berbeda. Dalam prototype saat ini, **Simpel dan Detail belum memiliki set kontrol yang berbeda**; keduanya menampilkan tingkat kontrol yang sama. **Lengkap** membuka sejumlah kontrol lanjutan, termasuk Rute Saudi dan rincian Harga Termasuk. Perbedaan tampilan Simpel–Detail yang lebih terperinci masih menjadi ruang pengembangan.
 
-Mode Lengkap membuka seluruh kemampuan pencarian.
-
-Dengan demikian, UmrohPas tidak perlu membuat:
-
-- website untuk pemula;
-- website untuk veteran;
-- atau dua produk berbeda.
-
-Satu sistem dapat melayani dua tingkat pemahaman.
+Dengan demikian, UmrohPas mengarah pada satu sistem yang dapat melayani pengguna dengan tingkat pemahaman berbeda, tanpa mengklaim bahwa seluruh perbedaan antartingkat telah selesai diimplementasikan.
 
 ---
 
@@ -269,9 +265,9 @@ Bagian berikut menjelaskan fitur sesuai **urutan visual landing page UmrohPas**,
 
 ---
 
-# 6.1 Pengalaman Umroh
+# 6.1 Tampilan Menu
 
-## Tampilan Menu: Simpel atau Lengkap
+## Tampilan Menu: Simpel, Detail, atau Lengkap
 
 Fitur pertama yang penting justru bukan filter perjalanan.
 
@@ -293,15 +289,21 @@ UmrohPas menyelesaikan konflik tersebut dengan **progressive disclosure**.
 
 ### Simpel
 
-Sistem menyembunyikan bagian yang belum tentu dibutuhkan pemula.
+Untuk pengguna pemula yang ingin memulai dengan pilihan inti.
+
+### Detail
+
+Untuk pengguna yang sudah mengenal perjalanan Umroh dan ingin menimbang lebih banyak hal.
 
 ### Lengkap
 
-Sistem membuka seluruh kedalaman pencarian.
+Untuk pengguna yang ingin membuka seluruh kedalaman pencarian hingga detail yang paling spesifik.
 
-Yang penting: **keduanya tetap menggunakan fondasi data dan mesin pencarian yang sama.**
+Dalam prototype saat ini, pilihan **Simpel** dan **Detail** belum mengubah set kontrol yang ditampilkan; keduanya berbagi tingkat tampilan yang sama. **Lengkap** membuka kontrol lanjutan seperti Rute Saudi dan rincian Harga Termasuk. Dengan demikian, tiga pilihan tingkat tampilan sudah tersedia, tetapi pemisahan perilaku Simpel–Detail belum sepenuhnya diimplementasikan.
 
-Ini adalah keputusan yang lebih baik daripada membuat dua website terpisah.
+Yang penting: **ketiganya menggunakan fondasi data dan mesin pencarian yang sama.**
+
+Ini adalah keputusan yang lebih baik daripada membuat tiga website terpisah.
 
 Karena pengguna pemula hari ini dapat menjadi pengguna berpengalaman pada perjalanan berikutnya.
 
@@ -368,31 +370,37 @@ Ini kecil secara visual, tetapi besar secara filosofi:
 
 ---
 
-# 6.3 Tipe Penerbangan
+# 6.3 Program Umroh
 
-Penerbangan Umroh tidak cukup direpresentasikan dengan:
+Program Umroh menyatukan pemilihan keluarga program dan pilihan rute yang relevan di satu tempat. Pengguna berpindah di antara tiga sub-menu:
 
-> Direct / Transit.
+- **Reguler**;
+- **Umroh Plus**;
+- **Tur Transit**.
 
-UmrohPas membedakan struktur seperti:
+Setiap sub-menu mempunyai satu tombol status yang menampilkan **Aktif** atau **Non-Aktif**. Keluarga program yang dinonaktifkan diberi coretan sebagai penanda visual, sementara pilihan turunannya menjadi redup dan tidak dapat diubah. Nilai filter yang telah dipilih tetap tersimpan, sehingga dapat digunakan kembali ketika program diaktifkan lagi.
 
-- Langsung;
-- Langsung — Hub Domestik;
-- Transit Internasional.
+Paket dari setiap keluarga yang aktif dapat masuk ke hasil pencarian. Jika lebih dari satu keluarga diaktifkan, pencocokan menerima paket dari keluarga mana pun yang dipilih. Mematikan satu keluarga tidak mengubah pilihan pada keluarga lain.
 
-Alasannya sederhana.
+### Reguler
 
-Pengguna yang sudah terbiasa mungkin langsung memahami perbedaan tersebut.
+Kartu aktivasi berlabel **Umroh Reguler** dengan deskripsi **“Fokus Umroh tanpa destinasi di luar Arab Saudi.”** Pilihan rute Reguler mencakup **Langsung**, **Feeder Domestik**, serta **Transit Internasional**. Feeder domestik tetap membedakan perjalanan **Menginap** dan **Tidak Menginap**.
 
-Pengguna baru belum tentu.
+Untuk paket Reguler, Transit Internasional berarti transit **tanpa city tour**. Pilihan City Tour dan Tanpa City Tour tidak ditawarkan sebagai dua pilihan terpisah. Informasi pada kontrol menjelaskan:
 
-Karena itu, sistem tidak hanya menyimpan kategori tersebut sebagai pilihan.
+> “Penerbangan transit internasional umroh reguler tanpa city tour.”
 
-Ia juga menghubungkannya dengan:
+### Umroh Plus
 
-- bandara;
-- maskapai;
-- paket.
+Kartu aktivasi berlabel **Umroh Plus | Multi-Hari** dengan deskripsi **“Destinasi istimewa di luar Arab Saudi.”** Sub-menu ini memuat pilihan destinasi pada kelompok **Umroh Plus Utama Multi-Hari**, seperti Turki, Aqsho, Mesir, Uzbekistan, dan Maroko. Destinasi dapat dicari dan dipilih satu per satu. Filter **Feeder Domestik** menggunakan tiga keadaan yang sama: **Wajib ada**, **Dilarang ada**, dan **Kosong = Bebas**. Wajib ada menerima paket dengan status feeder yang diketahui, baik menginap maupun tidak; Dilarang ada hanya menerima status yang secara eksplisit menyatakan tanpa feeder. Status yang belum diketahui tidak dianggap sebagai ada maupun tidak ada pada filter aktif. Nilai filter Umroh Plus tersimpan terpisah dari Tur Transit; pilihan durasi feeder tidak lagi menjadi filter terpisah.
+
+### Tur Transit
+
+Kartu aktivasi berlabel **Tur Singkat Kota Transit** dengan deskripsi **“Wisata Halal di negeri transit maskapai.”** Sub-menu **Tur Transit** memuat kelompok destinasi **Plus Singgah / Sorotan**, seperti Dubai, Doha, Singapura, Haikou, dan Al-Ula. Destinasi dapat dicari dan dipilih satu per satu. Filter **Feeder Domestik** memakai tiga keadaan yang sama seperti Umroh Plus—**Wajib ada**, **Dilarang ada**, dan **Kosong = Bebas**—dengan nilai tersimpan terpisah untuk masing-masing keluarga program.
+
+Pilihan **Langsung** dan **Transit Internasional** milik Reguler tidak digunakan untuk mencocokkan Umroh Plus atau Tur Transit. Dua keluarga ini melibatkan perjalanan lintas negara yang dapat menempatkan destinasi internasional sebelum maupun sesudah rangkaian Umroh di Arab Saudi; label rute penerbangan lama tidak cukup untuk menjelaskan urutan tersebut.
+
+Urutan perjalanan dicatat sebagai metadata **KSA lebih dahulu**, **destinasi Plus lebih dahulu**, atau **belum diketahui** jika data paket belum mendokumentasikannya. Urutan ini bukan filter pencarian. Aturan pasangan destinasi–maskapai yang tetap, umum, alternatif, atau bergantung pada urutan itinerary belum menjadi interkoneksi UI pada versi prototype ini; aturan semacam itu memerlukan data rute yang diverifikasi, bukan asumsi bahwa setiap kota hanya memiliki satu maskapai hub.
 
 ---
 
@@ -406,7 +414,7 @@ Pada pencarian biasa, ketika pengguna memilih kombinasi yang tidak menghasilkan 
 
 UmrohPas mencoba menghindari pengalaman tersebut.
 
-Contohnya, jika suatu bandara tidak menyediakan tipe penerbangan yang dipilih, opsi tersebut dapat tetap terlihat tetapi dijelaskan.
+Contohnya, jika suatu bandara tidak menyediakan pilihan rute Reguler yang dipilih, opsi tersebut dapat tetap terlihat tetapi dijelaskan.
 
 Bukan:
 
@@ -414,7 +422,9 @@ Bukan:
 
 melainkan kurang lebih:
 
-> **“Bandara ini tidak menyediakan Tipe Penerbangan: Langsung, tetapi tersedia pada Langsung (Hub Domestik) dan Transit Internasional.”**
+> **“Bandara ini tidak menyediakan rute Umroh Reguler Langsung, tetapi menyediakan Feeder Domestik dan Transit Internasional.”**
+
+Peringatan rute tersebut berlaku untuk Umroh Reguler; pilihan Langsung dan Transit Internasional tidak digunakan untuk mengunci atau mencocokkan paket Umroh Plus maupun Tur Transit. Pada versi prototype ini, pilihan maskapai untuk Umroh Plus dan Tur Transit belum diberi aturan kunci berdasarkan destinasi dan urutan itinerary. Jika pengguna memilih destinasi dan maskapai sekaligus, hasil harus memenuhi keduanya pada **catatan paket/itinerary yang sama**. Namun, UI belum menyimpulkan relasi rute tetap, pilihan utama, alternatif, atau bersyarat dari nama destinasi; aturan tersebut memerlukan data itinerary yang terverifikasi.
 
 Bahkan tersedia jalan pintas untuk mengaktifkan pilihan yang relevan.
 
@@ -426,13 +436,13 @@ Hal ini lahir dari prinsip:
 
 # 6.5 Smart Lock: Ketika Filter Saling Memahami
 
-Hubungan antara:
+Untuk **Umroh Reguler**, hubungan antara:
 
-**Bandara → Tipe Penerbangan → Maskapai**
+**Bandara → pilihan rute Reguler → Maskapai**
 
-dibuat berbasis kategori dan data, bukan sekadar aturan visual yang ditulis satu per satu.
+dibuat berbasis kategori dan data, bukan sekadar aturan visual yang ditulis satu per satu. Kategori rute tersebut tidak dipaksakan pada Umroh Plus dan Tur Transit; kedua keluarga itu menggunakan pilihan Feeder Domestik masing-masing.
 
-Contohnya, jika Emirates hanya tersedia pada kategori Transit Internasional, pilihan tersebut dapat terkunci ketika kategori itu tidak aktif.
+Contohnya, pada pencarian Umroh Reguler, jika Emirates hanya tersedia pada kategori Transit Internasional, pilihan tersebut dapat terkunci ketika kategori itu tidak aktif. Kategori itu tidak menjadi syarat bagi paket Umroh Plus atau Tur Transit.
 
 Namun UmrohPas tidak sekadar menghilangkannya.
 
@@ -491,7 +501,7 @@ Kelengkapan berarti sistem tidak berpura-pura bahwa dunia hanya terdiri dari pil
 
 ---
 
-# 6.7 Travel & Tokoh
+# 6.7 Penyelenggara: Travel & Tokoh
 
 ## Mengapa “Tokoh” tidak disamakan dengan Contact Person?
 
@@ -506,30 +516,23 @@ Namun ada perbedaan besar antara:
 - penasihat;
 - dan tokoh yang benar-benar ikut mendampingi keberangkatan tertentu.
 
-Jika semuanya dimasukkan sebagai satu nama, pengguna dapat salah memahami hubungan tersebut.
+Sub-menu **Travel** dan **Tokoh** membantu pengguna mencari dua jenis informasi tersebut tanpa menganggap bahwa satu travel hanya terkait dengan satu tokoh atau sebaliknya. Keduanya memiliki pilihan dan ketersediaan masing-masing; memilih salah satu tidak otomatis mengubah pilihan pada sub-menu yang lain. Jika keduanya dipilih, preferensinya bersifat **aditif**: paket dapat cocok melalui Travel yang dipilih **atau** melalui kriteria Tokoh/Mendampingi yang dipilih. Sistem tidak mensyaratkan Tokoh tersebut harus berafiliasi dengan Travel yang dipilih. Filter lain seperti tanggal, program, dan bandara tetap berlaku secara terpisah seperti biasa.
 
-Misalnya:
+### Memilih Tokoh
 
-> “Paket ini bersama Ustadz X.”
+Memilih satu atau beberapa nama Tokoh sudah cukup untuk mengaktifkan filter identitas tersebut. Pengguna tidak perlu mencentang **Pemilik & Afiliasi** agar pilihan Tokoh berlaku. Jika tidak ingin menyaring berdasarkan nama Tokoh, pilihan dapat dibiarkan kosong.
 
-Apakah beliau:
+Informasi **Pemilik & Afiliasi** tetap tersedia melalui tombol Info di sub-menu Tokoh. Informasi ini menjelaskan hubungan tokoh dengan travel—misalnya sebagai pemilik, eksekutif, ambasador, penasihat, atau pembina—tanpa menyatakan bahwa tokoh tersebut pasti ikut dalam setiap keberangkatan. Info tersebut bersifat penjelas, bukan checkbox filter tambahan.
 
-- benar-benar ikut berangkat?
-- pemilik travel?
-- pembina?
-- ambassador?
+### Mendampingi
 
-UmrohPas memisahkan konteks tersebut.
+**Mendampingi** adalah batasan terpisah yang dapat dipakai bersama pilihan nama Tokoh atau sebagai kondisi umum. Kontrol ini menggunakan tiga keadaan:
 
-### Tokoh yang mendampingi
+- **Wajib ada**: setidaknya satu Tokoh yang dipilih harus tercatat mendampingi; tanpa pilihan nama, paket harus memiliki Tokoh yang tercatat mendampingi;
+- **Dilarang ada**: tidak satu pun Tokoh pilihan boleh tercatat mendampingi; tanpa pilihan nama, paket harus memiliki catatan Tokoh dan tidak satu pun boleh tercatat mendampingi;
+- **Kosong = Bebas**: status pendampingan tidak membatasi hasil.
 
-Berhubungan dengan keberangkatan tertentu.
-
-### Pemilik & Afiliasi
-
-Berhubungan dengan hubungan tokoh dengan travel, tanpa menyatakan bahwa tokoh tersebut pasti ikut dalam setiap keberangkatan.
-
-Dengan demikian, platform dapat membantu pengguna mencari berdasarkan **trust affiliation**, tanpa menciptakan ekspektasi palsu.
+Dengan demikian, filter membedakan tokoh yang memiliki hubungan dengan travel dari tokoh yang benar-benar mendampingi keberangkatan, sekaligus memungkinkan pengguna mencari berdasarkan nama saja.
 
 Ini merupakan contoh penting dari filosofi UmrohPas:
 
@@ -672,29 +675,29 @@ Marketplace biasa cenderung menggunakan logika:
 
 > checklist = termasuk.
 
-Tetapi dunia nyata memiliki setidaknya tiga kondisi:
+Untuk kategori yang mendukung kontrol tiga keadaan, statusnya adalah:
 
-1. **Wajib termasuk**
-2. **Bebas — boleh ada, boleh tidak**
-3. **Tanpa — tidak termasuk**
+1. **Wajib ada / Wajib termasuk**
+2. **Dilarang ada**
+3. **Kosong = Bebas**
 
 Dan bahkan ada kondisi keempat:
 
 4. **Dapat di-upgrade/add-on**
 
-Karena itu, UmrohPas menggunakan pendekatan **3-state filtering** pada kategori tertentu.
+Karena itu, UmrohPas menggunakan pendekatan **3-state filtering** pada kategori tertentu. Di sub-menu **Trending**, legend di bawah pencarian memperjelas arti simbol: **✓ Wajib ada**, **✕ Dilarang ada ; Kosong = Bebas**. Pada kategori **Umum**, kontrol hanya meminta item wajib termasuk; pilihan larangan tersedia untuk kategori yang mendukungnya.
 
-### Bebas
-
-Tidak peduli apakah item tersebut ada atau tidak.
-
-### Wajib
+### Wajib ada / Wajib termasuk
 
 Item harus sudah termasuk dalam harga dasar.
 
-### Tanpa
+### Dilarang ada
 
 Item tersebut tidak boleh menjadi bagian dari harga dasar.
+
+### Kosong = Bebas
+
+Tidak peduli apakah item tersebut ada atau tidak.
 
 Kemudian tersedia opsi:
 
@@ -739,6 +742,9 @@ Kategori **Harga Termasuk** kemudian dibagi menjadi:
 - Al-Baik
 - Kuliner Arab
 - Al-Ula
+- Umroh > 1x
+
+Pada Trending, Al-Ula dapat cocok melalui program Umroh Plus Al-Ula yang menjadi bagian paket; opsi Al-Ula berbayar ikut diperhitungkan hanya ketika **Upgrade / Add-on** diaktifkan. **Umroh > 1x** mempertimbangkan jadwal Umroh kelompok, fasilitasi menuju Miqat, atau permintaan tambahan yang diterima travel; status kebijakan yang belum diketahui tidak dianggap sebagai kecocokan.
 
 Pembagian ini bukan sekadar estetika.
 
@@ -776,8 +782,9 @@ Tas Portabel sendiri kemudian diperdalam menjadi:
 
 - Tas Multifungsi
 - Tas Sandal
+- Ransel Premium
 
-dengan keterangan agar istilah tidak menyesatkan pengguna.
+dengan keterangan agar istilah tidak menyesatkan pengguna. Pilihan Mukenah ditampilkan dengan label **Mukenah (Akhwat)**.
 
 Mengapa harus sedetail itu?
 
@@ -797,52 +804,33 @@ UmrohPas memilih untuk **menyimpan detail tersebut**, tetapi tidak memaksanya mu
 
 ---
 
-# 6.15 Program & Tur Plus
+# 6.15 Program Umroh Plus dan Tur Transit
 
-UmrohPas juga tidak menyamakan seluruh aktivitas wisata sebagai “Umroh Plus”.
+Program Umroh Plus dan Tur Transit adalah dua keluarga pencarian yang berbeda, bukan dua tingkat pilihan di dalam satu hirarki UI.
 
-Ada setidaknya tiga tingkat yang dibedakan:
+### Umroh Plus — Multi-Hari
 
-### Tier 1 — Vocal Point
+Destinasi menjadi bagian penting dari identitas paket dan perjalanan, misalnya:
 
-Destinasi menjadi bagian penting dari identitas paket.
+- Turki;
+- Aqsho;
+- Mesir;
+- Uzbekistan;
+- Maroko.
 
-Contoh:
+### Tur Transit — Tur Singkat Kota Transit dan Sorotan
 
-- Umroh Plus Turki
-- Umroh Plus Aqsho
-- Umroh Plus Mesir
+Program ini mencakup perjalanan ke destinasi singgah atau sorotan seperti Dubai, Doha, Singapura, Haikou, dan Al-Ula. Destinasi dipilih melalui pencarian dan daftar opsi di sub-menu Tur Transit.
 
-### Tier 2 — Selling Point
+### Rute dan urutan perjalanan
 
-Destinasi menjadi tambahan yang menarik, tetapi tidak menjadi keseluruhan identitas perjalanan.
+Untuk kedua keluarga tersebut, aplikasi tidak menyimpulkan bahwa seluruh perjalanan adalah **Langsung** atau **Transit Internasional** hanya dari keberadaan destinasi luar negeri. Rute penerbangan Reguler tidak menjadi syarat bagi paket Plus maupun Tur Transit. Pembeda yang dapat dipilih secara terpisah adalah keberadaan **Feeder Domestik** melalui tiga keadaan **Wajib ada**, **Dilarang ada**, dan **Kosong = Bebas**; durasi menginap atau tidak menginap tetap menjadi detail data paket, bukan sub-filter feeder.
 
-Contoh:
+Sebuah itinerary dapat menempatkan rangkaian Arab Saudi terlebih dahulu atau mengunjungi destinasi Plus terlebih dahulu. Urutan tersebut dicatat sebagai metadata paket, bukan sebagai kriteria filter; apabila sumber paket tidak menjelaskan urutannya, nilainya tetap **belum diketahui** dan tidak ditebak.
 
-- Dubai
-- Al-Ula
-- Singapore
-- Haikou
+Pemisahan ini menjaga agar:
 
-### Tier 3 — Ziarah Lokal Saudi
-
-Aktivitas seperti:
-
-- Thoif;
-- Makkah;
-- Madinah;
-- Jeddah;
-- Khaybar;
-
-yang lebih tepat dipahami sebagai bagian dari pengalaman perjalanan di Saudi.
-
-Mengapa harus dibedakan?
-
-Karena:
-
-> **Umroh Plus Turki 12 hari tidak boleh dipersepsikan sama dengan Umroh 12 hari yang kebetulan memiliki city tour singkat.**
-
-Platform harus membantu pengguna memahami **makna program**, bukan hanya namanya.
+> **Umroh Plus multi-hari tidak dipersepsikan sama dengan Umroh Reguler yang kebetulan memiliki city tour singkat, dan keberadaan destinasi internasional tidak otomatis diklasifikasikan sebagai tipe penerbangan tertentu.**
 
 ---
 
@@ -856,25 +844,27 @@ Itu bukan tujuan produk.
 
 Nilai penting UmrohPas muncul ketika filter-filter tersebut **saling memahami hubungan**.
 
-Contohnya:
+Contohnya, untuk Umroh Reguler:
 
 **Bandara**
 
-mempengaruhi:
+berhubungan dengan:
 
-**Tipe Penerbangan**
+**Pilihan rute Reguler**
 
-yang mempengaruhi:
+yang dapat memengaruhi:
 
 **Maskapai**
 
-yang dapat mempengaruhi:
+yang dapat memengaruhi:
 
 **Kelas Kabin**
 
 yang kemudian berhubungan dengan:
 
 **Harga**
+
+Sementara itu, paket Umroh Plus dan Tur Transit menggunakan pencocokan program serta pilihan feeder domestik masing-masing, tanpa mewarisi batasan kategori rute Reguler.
 
 Hubungan tersebut tidak boleh dibuat dengan sekumpulan aturan yang saling terpisah.
 

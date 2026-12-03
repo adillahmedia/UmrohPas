@@ -23,6 +23,73 @@ const SUB_TABS: { key: AirlineCabinSubMode; label: string; icon: typeof Plane }[
   { key: 'cabin', label: 'Kelas Kabin', icon: Armchair },
 ];
 
+interface AirlineCabinModeTabsProps {
+  filters: Filters;
+  onSelectMode: (mode: AirlineCabinSubMode) => void;
+  expanded?: boolean;
+}
+
+export function AirlineCabinModeTabs({
+  filters,
+  onSelectMode,
+  expanded = true,
+}: AirlineCabinModeTabsProps) {
+  const cf = normalizeCabinFilter(filters.cabin);
+  const activeAirlines = useMemo(() => getActiveAirlines(filters), [filters]);
+  const cabinCustom = isCabinCustom(cf);
+
+  return (
+    <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
+      {SUB_TABS.map((tab) => {
+        const isCurrent = cf.mode === tab.key;
+        const isHighlighted = expanded && isCurrent;
+        const badgeCount = tab.key === 'airline' ? activeAirlines.length : cabinCustom ? cf.classes.length : 0;
+        const hasSavedFilter = tab.key === 'airline' ? activeAirlines.length > 0 : cabinCustom;
+        const isSavedCollapsed = !expanded && hasSavedFilter;
+        const isActive = isHighlighted || isSavedCollapsed;
+        const showDefaultCabinTag = tab.key === 'cabin' && !cabinCustom;
+        const Icon = tab.icon;
+
+        return (
+          <button
+            key={tab.key}
+            role="tab"
+            type="button"
+            aria-selected={isHighlighted}
+            onClick={() => onSelectMode(tab.key)}
+            className={cn(
+              'flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition',
+              isHighlighted
+                ? 'bg-white text-emerald-900 shadow-sm ring-1 ring-stone-200/80'
+                : isSavedCollapsed
+                  ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                  : 'text-stone-600 hover:bg-white/70 hover:text-stone-900',
+            )}
+          >
+            <Icon className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'text-emerald-700' : 'text-stone-400')} />
+            <span className="truncate">{tab.label}</span>
+            {badgeCount > 0 && (
+              <span
+                className={cn(
+                  'inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] font-bold',
+                  isActive ? 'bg-emerald-700 text-white' : 'bg-emerald-100 text-emerald-800',
+                )}
+              >
+                {badgeCount}
+              </span>
+            )}
+            {showDefaultCabinTag && (
+              <span className="rounded-full bg-stone-200/80 px-1.5 py-0.5 text-[9.5px] font-medium text-stone-600">
+                Economy
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AirlineCabinFilter({ filters, onChange, simpleMode = false }: AirlineCabinFilterProps) {
   const cf = normalizeCabinFilter(filters.cabin);
   const visibleCabinOptions = simpleMode
@@ -118,47 +185,6 @@ export function AirlineCabinFilter({ filters, onChange, simpleMode = false }: Ai
 
   return (
     <div className="space-y-3">
-      {/* Segmented sub-tabs: [ Maskapai | Kelas Kabin ] */}
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
-        {SUB_TABS.map((t) => {
-          const active = mode === t.key;
-          const Icon = t.icon;
-          const badgeCount = t.key === 'airline' ? activeAirlines.length : cabinCustom ? cf.classes.length : 0;
-          const showDefaultCabinTag = t.key === 'cabin' && !cabinCustom;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setCabin({ mode: t.key })}
-              className={cn(
-                'flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition',
-                active
-                  ? 'bg-white text-emerald-900 shadow-sm ring-1 ring-stone-200/80'
-                  : 'text-stone-600 hover:text-stone-900',
-              )}
-            >
-              <Icon className={cn('h-3.5 w-3.5 shrink-0', active ? 'text-emerald-700' : 'text-stone-400')} />
-              <span className="truncate">{t.label}</span>
-              {badgeCount > 0 && (
-                <span
-                  className={cn(
-                    'inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] font-bold',
-                    active ? 'bg-emerald-700 text-white' : 'bg-emerald-100 text-emerald-800',
-                  )}
-                >
-                  {badgeCount}
-                </span>
-              )}
-              {showDefaultCabinTag && (
-                <span className="rounded-full bg-stone-200/80 px-1.5 py-0.5 text-[9.5px] font-medium text-stone-600">
-                  Economy
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
       {/* Mode 1: Maskapai Penerbangan */}
       {mode === 'airline' && (
         <div className="space-y-2">
@@ -240,7 +266,7 @@ export function AirlineCabinFilter({ filters, onChange, simpleMode = false }: Ai
                       'flex items-center justify-between gap-2 rounded-xl border px-3 py-2 transition',
                       selected
                         ? isLuxury
-                          ? 'border-amber-500/80 bg-amber-50/60 ring-1 ring-amber-500/25'
+                          ? 'border-rose-800/80 bg-rose-50/70 ring-1 ring-rose-800/25'
                           : 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600/20'
                         : 'border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50/70',
                     )}
@@ -255,7 +281,7 @@ export function AirlineCabinFilter({ filters, onChange, simpleMode = false }: Ai
                           'flex h-4 w-4 shrink-0 items-center justify-center rounded border transition',
                           selected
                             ? isLuxury
-                              ? 'border-amber-600 bg-amber-600 text-white'
+                              ? 'border-rose-800 bg-rose-800 text-white'
                               : 'border-emerald-700 bg-emerald-700 text-white'
                             : 'border-stone-300 bg-white',
                         )}
@@ -269,7 +295,7 @@ export function AirlineCabinFilter({ filters, onChange, simpleMode = false }: Ai
                               'text-xs font-semibold',
                               selected
                                 ? isLuxury
-                                  ? 'text-amber-950'
+                                  ? 'text-rose-950'
                                   : 'text-emerald-950'
                                 : 'text-stone-800',
                             )}
@@ -277,7 +303,7 @@ export function AirlineCabinFilter({ filters, onChange, simpleMode = false }: Ai
                             {opt.label}
                           </span>
                           {isLuxury && (
-                            <Crown className="h-3 w-3 shrink-0 text-amber-600" />
+                            <Crown className="h-3 w-3 shrink-0 text-rose-800" />
                           )}
                         </div>
                         <p className="truncate text-[11px] text-stone-500">{opt.subtitle}</p>

@@ -65,12 +65,16 @@ interface InfoPopoverProps {
   text: string;
   ariaLabel?: string;
   align?: 'left' | 'right' | 'center';
+  buttonClassName?: string;
+  iconClassName?: string;
 }
 
 export function InfoPopover({
   text,
   ariaLabel = 'Informasi tambahan',
   align = 'left',
+  buttonClassName,
+  iconClassName,
 }: InfoPopoverProps) {
   const [pinned, setPinned] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -97,9 +101,12 @@ export function InfoPopover({
         }}
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
-        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+        className={cn(
+          'inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300',
+          buttonClassName,
+        )}
       >
-        <Info className="h-3.5 w-3.5" />
+        <Info className={cn('h-3.5 w-3.5', iconClassName)} />
       </button>
       {visible && (
         <span

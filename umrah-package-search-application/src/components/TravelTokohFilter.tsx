@@ -11,7 +11,8 @@ import {
   normalizeTokohFilter,
 } from '../utils/filters';
 import { MultiSelect, type Option } from './MultiSelect';
-import { Checkbox, InfoPopover } from './ui';
+import { InfoPopover } from './ui';
+import { TriStateCheckRow } from './TriStateCheckRow';
 
 interface Props {
   selectedTravels: string[];
@@ -24,6 +25,14 @@ const tabs: { mode: TravelTokohSubMode; label: string }[] = [
   { mode: 'travel', label: 'Travel' },
   { mode: 'tokoh', label: 'Tokoh' },
 ];
+
+const TOKOH_AFFILIATION_INFO = `Tokoh belum tentu mendampingi paket.
+
+Peran ini mencakup peran internal seperti pemilik atau eksekutif travel.
+
+Serta peran eksternal seperti ambasador artis dan influencer. Bisa juga sebagai penasihat dan pembina oleh mentor atau pendakwah.
+
+Peran ini memudahkan pencarian pengguna berdasarkan kepercayaan afiliasi tokoh dengan travel, sekalipun sang tokoh belum tentu mendampingi paket umroh.`;
 
 function formatTravelSublabel(agency: TravelAgency): { sublabel: string; searchExtra: string } {
   const affs = agency.affiliations ?? [];
@@ -112,6 +121,10 @@ export function TravelTokohFilterBody({
 
   const setTokoh = (patch: Partial<TokohFilterValue>) =>
     onChangeTokoh({ ...current, ...patch });
+  const toggleMendampingiInclude = () =>
+    setTokoh({ mendampingi: current.mendampingi === 'include' ? 'neutral' : 'include' });
+  const toggleMendampingiExclude = () =>
+    setTokoh({ mendampingi: current.mendampingi === 'exclude' ? 'neutral' : 'exclude' });
 
   const travelOptions = useMemo<Option[]>(
     () =>
@@ -122,6 +135,7 @@ export function TravelTokohFilterBody({
           label: t.name,
           sublabel,
           searchTerms: `${t.name} ${searchExtra}`,
+          searchAliases: t.searchAliases,
         };
       }),
     [],
@@ -132,92 +146,81 @@ export function TravelTokohFilterBody({
       tokohCatalog.map((t) => {
         const stats = getTokohCatalogStats(t.id);
         const compat = evaluateTokohCompatibility(t.id, current);
-        const sublabel = stats.summary
-          ? `${stats.summary} · ${t.descriptor}`
-          : t.descriptor;
+        const sublabel = stats.summary || undefined;
 
         return {
           value: t.id,
           label: t.name,
           sublabel,
-          searchTerms: `${t.name} ${t.descriptor} ${stats.summary}`,
+          searchTerms: `${t.name} ${stats.summary}`,
+          searchAliases: [...(t.searchAliases ?? []), ...stats.searchAliases],
           locked: !compat.unlocked,
           lockReason: compat.reason,
-          unlockPrompt: compat.unlockPrompt,
-          onUnlock: compat.applyUnlock
-            ? () => onChangeTokoh(compat.applyUnlock!(current))
-            : undefined,
         };
       }),
     [current, onChangeTokoh],
   );
 
-  // Afiliasi is unified: selecting it includes both internal and external roles.
-  const toggleAfiliasi = (checked: boolean) => {
-    setTokoh(
-      checked
-        ? { afiliasi: true, pemilik: true, ambasador: true }
-        : { afiliasi: false },
-    );
-  };
   const tokohSummary = useMemo(() => describeTokohFilter(current), [current]);
+
+  const additiveHelp = (
+    <p className="text-[11px] leading-relaxed text-slate-500">
+      Jika Travel dan Tokoh sama-sama dipilih, hasil dapat cocok melalui salah satu pilihan—tidak harus keduanya sekaligus.
+    </p>
+  );
 
   if (current.mode === 'travel') {
     return (
-      <MultiSelect
-        options={travelOptions}
-        selected={selectedTravels}
-        onChange={onChangeTravels}
-        placeholder="Pilih travel agency"
-        searchPlaceholder="Cari nama travel atau tokoh afiliasi..."
-      />
+      <div className="space-y-2.5">
+        {additiveHelp}
+        <MultiSelect
+          options={travelOptions}
+          selected={selectedTravels}
+          onChange={onChangeTravels}
+          placeholder="Pilih travel agency"
+          searchPlaceholder="Cari nama travel atau tokoh afiliasi..."
+        />
+      </div>
     );
   }
 
   return (
     <div className="space-y-2.5">
-      <MultiSelect
-        options={tokohOptions}
-        selected={current.tokohIds}
-        onChange={(tokohIds) => setTokoh({ tokohIds })}
-        placeholder="Pilih tokoh (atau filter peran di bawah)"
-        searchPlaceholder="Cari ustadz, publik figur, komika..."
-      />
-
-      <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-        {/* Scope 1: Mendampingi */}
-        <div className="px-3.5 py-2">
-          <Checkbox
-            checked={current.mendampingi}
-            onChange={(mendampingi) => setTokoh({ mendampingi })}
-            label={
-              <span className="inline-flex items-center gap-1">
-                <span>Mendampingi</span>
-                <InfoPopover
-                  text="Tokoh ikut berangkat mendampingi jamaah secara langsung pada jadwal keberangkatan paket ini."
-                  ariaLabel="Info peran Mendampingi"
-                  align="left"
-                />
-              </span>
-            }
+      {additiveHelp}
+      <div>
+        <div className="mb-1.5 flex items-center gap-1.5">
+          <span className="text-xs font-medium text-slate-500">Tokoh</span>
+          <InfoPopover
+            text={TOKOH_AFFILIATION_INFO}
+            ariaLabel="Info Pemilik & Afiliasi tokoh"
+            align="left"
           />
         </div>
+        <MultiSelect
+          options={tokohOptions}
+          selected={current.tokohIds}
+          onChange={(tokohIds) => setTokoh({ tokohIds })}
+          placeholder="Pilih satu atau lebih tokoh"
+          searchPlaceholder="Cari ustadz, publik figur, komika..."
+        />
+      </div>
 
-        {/* Scope 2: Pemilik & Afiliasi (unified role filter) */}
+      <div className="rounded-lg border border-slate-200 bg-white">
         <div className="px-3.5 py-2">
-          <Checkbox
-            checked={current.afiliasi}
-            onChange={toggleAfiliasi}
-            label={
-              <span className="inline-flex items-center gap-1">
-                <span>Pemilik &amp; Afiliasi</span>
-                <InfoPopover
-                  text={'Tokoh belum tentu mendampingi paket.\n\nPeran ini mencakup peran internal seperti pemilik atau eksekutif travel.\n\nSerta peran eksternal seperti ambasador artis dan influencer. Bisa juga sebagai penasihat dan pembina oleh mentor atau pendakwah.\n\nPeran ini memudahkan pencarian pengguna berdasarkan kepercayaan afiliasi tokoh dengan travel, sekalipun sang tokoh belum tentu mendampingi paket umroh.'}
-                  ariaLabel="Info peran Pemilik & Afiliasi"
-                  align="left"
-                />
-              </span>
+          <TriStateCheckRow
+            state={current.mendampingi}
+            label="Mendampingi"
+            ariaName="Mendampingi"
+            showStateText
+            labelAccessory={
+              <InfoPopover
+                text="Tokoh ikut berangkat mendampingi jamaah secara langsung pada jadwal keberangkatan paket ini."
+                ariaLabel="Info peran Mendampingi"
+                align="left"
+              />
             }
+            onToggleInclude={toggleMendampingiInclude}
+            onToggleExclude={toggleMendampingiExclude}
           />
         </div>
       </div>
@@ -237,7 +240,7 @@ export function TravelTokohFilterBody({
         </div>
       ) : (
         <p className="text-[11px] text-slate-500">
-          Kosongkan peran untuk menampilkan semua peran tokoh terpilih, atau centang peran saja.
+          Pilih Tokoh untuk membatasi hasil berdasarkan nama. Mendampingi dapat digunakan sebagai filter tambahan.
         </p>
       )}
     </div>

@@ -1,15 +1,19 @@
 import type { TokohCatalogItem, TravelAgency } from '../types';
 
 export const tokohCatalog: TokohCatalogItem[] = [
-  { id: 'khalid_basalamah', name: 'Ust. Khalid Basalamah', descriptor: 'Ustadz & Pendakwah' },
-  { id: 'oki_setiana_dewi', name: 'Ustzh. Oki Setiana Dewi', descriptor: 'Pendakwah & Publik Figur' },
-  { id: 'komika_indonesia', name: 'Komika Indonesia (Abdur & Mamat)', descriptor: 'Komika & Kreator' },
-  { id: 'syafiq_basalamah', name: 'Ust. Syafiq Riza Basalamah', descriptor: 'Ustadz & Pendakwah' },
-  { id: 'adi_hidayat', name: 'Ust. Adi Hidayat', descriptor: 'Ulama & Cendekiawan' },
-  { id: 'felix_siauw', name: 'Ust. Felix Siauw', descriptor: 'Pendakwah & Penulis' },
-  { id: 'hanan_attaki', name: 'Ust. Hanan Attaki', descriptor: 'Pendakwah Muda' },
-  { id: 'habib_jafar', name: 'Habib Jafar Al-Hadar', descriptor: 'Pendakwah & Kreator' },
-  { id: 'dasad_latif', name: "Ust. Das'ad Latif", descriptor: 'Pendakwah & Akademisi' },
+  {
+    id: 'khalid_basalamah',
+    name: 'Ust. Khalid Basalamah',
+    searchAliases: ['Ust. Kholid Basalamah', 'Kholid Basalamah', 'Khaled Basalamah'],
+  },
+  { id: 'oki_setiana_dewi', name: 'Ustzh. Oki Setiana Dewi' },
+  { id: 'komika_indonesia', name: 'Komika Indonesia (Abdur & Mamat)' },
+  { id: 'syafiq_basalamah', name: 'Ust. Syafiq Riza Basalamah' },
+  { id: 'adi_hidayat', name: 'Ust. Adi Hidayat' },
+  { id: 'felix_siauw', name: 'Ust. Felix Siauw' },
+  { id: 'hanan_attaki', name: 'Ust. Hanan Attaki' },
+  { id: 'habib_jafar', name: 'Habib Jafar Al-Hadar' },
+  { id: 'dasad_latif', name: "Ust. Das'ad Latif" },
 ];
 
 export const travelBrands: TravelAgency[] = [

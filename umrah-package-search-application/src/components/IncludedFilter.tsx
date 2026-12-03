@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown, Search, X } from 'lucide-react';
 import { includedFlatItems, type IncludedFlatOption } from '../data/constants';
 import type {
@@ -8,6 +8,7 @@ import type {
   IncludedTriState,
 } from '../types';
 import { cn } from '../utils/cn';
+import { matchSearchOptions } from '../utils/searchMatching';
 import {
   defaultIncludedFilter,
   describeIncludedFilter,
@@ -20,6 +21,7 @@ import {
   utilitasLainGroupState,
 } from '../utils/filters';
 import { Checkbox, InfoPopover } from './ui';
+import { TriStateCheckRow } from './TriStateCheckRow';
 
 interface Props {
   value: IncludedFilterValue;
@@ -95,7 +97,11 @@ function TriStateLegend() {
         <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded bg-[#962642] text-white">
           <X className="h-2.5 w-2.5" strokeWidth={3} />
         </span>
-        <span>Tanpa (klik tombol ✕ di kanan)</span>
+        <span>Dilarang ada</span>
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <span className="h-3.5 w-3.5 shrink-0 rounded border border-slate-300 bg-white" />
+        <span>Kosong = Bebas</span>
       </span>
     </div>
   );
@@ -201,102 +207,6 @@ function FlatPillGrid({
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function TriStateCheckRow({
-  state,
-  shadow = false,
-  mixed = false,
-  label,
-  ariaName,
-  onToggleInclude,
-  onToggleExclude,
-  trailing,
-}: {
-  state: IncludedTriState;
-  shadow?: boolean;
-  mixed?: boolean;
-  label: ReactNode;
-  ariaName: string;
-  onToggleInclude: () => void;
-  onToggleExclude: () => void;
-  trailing?: ReactNode;
-}) {
-  const isInc = !shadow && state === 'include';
-  const isExc = !shadow && state === 'exclude';
-  const isShadow = shadow && state !== 'neutral';
-
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <div
-        onClick={onToggleInclude}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === ' ' || e.key === 'Enter') {
-            e.preventDefault();
-            onToggleInclude();
-          }
-        }}
-        className="flex min-w-0 flex-1 cursor-pointer select-none items-center gap-2.5 text-sm text-slate-700"
-      >
-        <span
-          className={cn(
-            'flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors',
-            isInc
-              ? 'border-emerald-600 bg-emerald-600 text-white'
-              : isExc
-                ? 'border-[#962642] bg-[#962642] text-white'
-                : isShadow
-                  ? 'border-slate-300 bg-slate-200 text-slate-500'
-                  : 'border-slate-300 bg-white',
-          )}
-        >
-          {(isInc || isShadow) && <Check className="h-3 w-3" strokeWidth={3} />}
-          {isExc && <X className="h-3 w-3" strokeWidth={3} />}
-        </span>
-        <span
-          className={cn(
-            'min-w-0 leading-snug',
-            isShadow && 'text-slate-500',
-            isExc && 'font-medium text-[#63182b]',
-            isInc && 'font-medium text-slate-900',
-          )}
-        >
-          {label}
-        </span>
-        {isExc && !mixed && (
-          <span className="shrink-0 rounded bg-[#f3e3e8] px-1.5 py-0.5 text-[10px] font-semibold text-[#63182b]">
-            Tanpa
-          </span>
-        )}
-        {mixed && (
-          <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-            Campuran
-          </span>
-        )}
-      </div>
-
-      <div className="flex shrink-0 items-center gap-1.5">
-        <button
-          type="button"
-          aria-pressed={isExc}
-          aria-label={`Tanpa ${ariaName}`}
-          title={isExc ? `Batalkan Tanpa ${ariaName}` : `Kecualikan (Tanpa ${ariaName})`}
-          onClick={onToggleExclude}
-          className={cn(
-            'flex h-6 w-6 items-center justify-center rounded-md border transition',
-            isExc
-              ? 'border-[#962642] bg-[#962642] text-white hover:bg-[#7e1f37]'
-              : 'border-slate-200 bg-slate-50 text-slate-400 hover:border-[#cfa0ad] hover:bg-[#faf2f4] hover:text-[#962642]',
-          )}
-        >
-          <X className="h-3 w-3" strokeWidth={2.75} />
-        </button>
-        {trailing}
-      </div>
     </div>
   );
 }
@@ -1440,19 +1350,32 @@ export function IncludedFilterBody({ value, onChange }: Props) {
   const trendingItems = useMemo(() => includedFlatItems.filter((i) => i.segment === 'trending'), []);
 
   const q = query.trim().toLowerCase();
-  const matchedFlat = useMemo(() => {
-    if (!q) return [];
-    return includedFlatItems.filter((i) =>
-      `${i.label} ${i.keywords}`.toLowerCase().includes(q),
-    );
-  }, [q]);
+  const flatSearchMatches = useMemo(
+    () =>
+      q
+        ? matchSearchOptions(
+            includedFlatItems.map((item) => ({
+              ...item,
+              searchTerms: item.keywords,
+            })),
+            query,
+          )
+        : [],
+    [q, query],
+  );
+  const matchedFlat = useMemo(() => flatSearchMatches.map((match) => match.option), [flatSearchMatches]);
+  const firstFuzzyFlatMatch = flatSearchMatches.find((match) => match.kind === 'fuzzy')?.option;
+  const hasDirectFlatMatch = flatSearchMatches.some((match) => match.kind === 'direct');
 
   const matchesKhususHierarchy = useMemo(() => {
     if (!q) return false;
-    return 'perlengkapan koper besar bagasi koper kecil kabin seragam batik gamis rompi jaket utilitas lain bantal leher syal tas portabel multifungsi selempang jinjing pinggang sandal pouch serut tote ransel premium buku tuntunan mukenah akhwat makan full board spesifik sarapan sahur buka puasa fuel surcharge'.includes(
-      q,
-    );
-  }, [q]);
+    return matchSearchOptions(
+      [{
+        label: 'perlengkapan koper besar bagasi koper kecil kabin seragam batik gamis rompi jaket utilitas lain bantal leher syal tas portabel multifungsi selempang jinjing pinggang sandal pouch serut tote ransel premium buku tuntunan mukenah akhwat makan full board spesifik sarapan sahur buka puasa fuel surcharge',
+      }],
+      query,
+    ).length > 0;
+  }, [q, query]);
 
   const showNonUmumControls = q
     ? matchesKhususHierarchy || matchedFlat.some((i) => i.segment !== 'umum')
@@ -1463,6 +1386,14 @@ export function IncludedFilterBody({ value, onChange }: Props) {
 
   return (
     <div className="space-y-2.5">
+      {current.mode === 'trending' && (
+        <p className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-600">
+          Al-Ula mencocokkan program Umroh Plus Al-Ula; opsi Add-on Al-Ula berbayar ikut jika
+          Upgrade / Add-on aktif. Umroh &gt; 1x mencakup jadwal kelompok, fasilitasi menuju Miqat,
+          atau permintaan tambahan yang diterima travel. Fasilitasi Miqat bukan jadwal Umroh
+          kelompok; paket dengan kebijakan belum diketahui tidak dicocokkan.
+        </p>
+      )}
       {/* 2B Philosophy: Instant cross-segment search */}
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -1483,6 +1414,12 @@ export function IncludedFilterBody({ value, onChange }: Props) {
           </button>
         )}
       </div>
+
+      {q && !hasDirectFlatMatch && firstFuzzyFlatMatch && (
+        <p role="status" className="rounded-md border border-amber-100 bg-amber-50 px-2.5 py-2 text-xs text-amber-900">
+          Tidak ada ejaan persis. Mungkin maksud Anda: <strong>{firstFuzzyFlatMatch.label}</strong>?
+        </p>
+      )}
 
       {showNonUmumControls && <TriStateLegend />}
 
